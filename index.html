@@ -1,0 +1,3226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>피라미드 만들기</title>
+  <meta name="description" content="돌을 캐고 인부를 늘려 100층 대피라미드를 쌓는 무료 웹 클리커 게임">
+  <meta name="claude:search" content="100층 피라미드를 쌓는 클리커 게임. 돌을 캐고 인부를 늘리며 방해 요소를 막고 미니게임을 즐긴다. 이집트 테마의 방치형 노가다 게임.">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Noto+Sans+KR:wght@500;700;800&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --papyrus-light: #f3e4c6;
+      --papyrus: #e7d1a8;
+      --papyrus-dark: #cfb079;
+      --sandstone-dark: #7a5226;
+      --bronze: #68421b;
+      --ink: #35200c;
+      --ink-soft: #593a1a;
+      --lapis: #1d4e89;
+      --lapis-dark: #113058;
+      --gold: #d4a017;
+      --gold-bright: #f4ca4d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #2f1d0d;
+      color: var(--ink);
+      font-family: "Noto Sans KR", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .font-egypt {
+      font-family: "Noto Serif KR", "Cinzel", serif;
+    }
+
+    #pyramid-canvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .cartouche-bar {
+      background: linear-gradient(90deg, #102a4b 0%, #1d4e89 50%, #102a4b 100%);
+      border-bottom: 2px solid #d4a017;
+      box-shadow: 0 2px 8px rgba(18, 10, 2, 0.45);
+    }
+
+    .tablet-panel {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(122, 82, 38, 0.04) 0px,
+          rgba(122, 82, 38, 0.04) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(180deg, #f2e2c2 0%, #e4ca9c 55%, #d3b27b 100%);
+      border: 2px solid var(--bronze);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 249, 224, 0.85),
+        inset 0 -2px 0 rgba(92, 60, 28, 0.35),
+        0 4px 12px rgba(28, 15, 4, 0.48);
+    }
+
+    .stone-btn {
+      background: linear-gradient(180deg, #f1e1c0 0%, #d8ba86 65%, #c39d62 100%);
+      border: 2px solid #754e24;
+      color: #35200c;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 250, 232, 0.85),
+        inset 0 -2px 0 rgba(92, 60, 28, 0.35),
+        0 2px 0 #523415;
+      transition: transform 0.06s ease, filter 0.12s ease, opacity 0.15s ease;
+    }
+
+    .stone-btn:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+
+    .stone-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 2px 3px rgba(64, 38, 12, 0.35),
+        0 0 0 #523415;
+    }
+
+    .stone-btn:disabled {
+      background: linear-gradient(180deg, #cbb692 0%, #b59b73 100%);
+      border-color: #7d6342;
+      color: #6b5234;
+      opacity: 0.72;
+      box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.35);
+    }
+
+    .lapis-btn {
+      background: linear-gradient(180deg, #2b6bb3 0%, #1d4e89 65%, #113058 100%);
+      border: 2px solid #d4a017;
+      color: #fff6d6;
+      box-shadow:
+        inset 0 1px 0 rgba(173, 213, 255, 0.45),
+        inset 0 -2px 0 rgba(10, 28, 52, 0.55),
+        0 2px 0 #0b203a;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+    }
+
+    .gold-btn {
+      background: linear-gradient(180deg, #f6d35e 0%, #d4a017 58%, #9f700a 100%);
+      border: 2px solid #1d4e89;
+      color: #2c1805;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 250, 218, 0.92),
+        inset 0 -2px 0 rgba(106, 70, 6, 0.52),
+        0 2px 0 #113058;
+    }
+
+    .gold-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 2px 3px rgba(84, 52, 6, 0.4),
+        0 0 0 #113058;
+    }
+
+    .gold-btn:disabled {
+      background: linear-gradient(180deg, #c9b48a 0%, #b1986c 100%);
+      border-color: #776040;
+      color: #5d4930;
+      opacity: 0.78;
+      box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.3);
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-pop {
+      animation: modalPop 0.16s ease-out forwards;
+    }
+  </style>
+<style>
+  .ad-side { display: none; }
+  @media (min-width: 1200px) {
+    body { padding: 0 180px; }
+    .ad-side { display: flex; position: fixed; top: 50%; transform: translateY(-50%); width: 160px; height: 600px; align-items: center; justify-content: center; border: 1px dashed #7a5226; color: #cfb079; font-size: 12px; }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+<style>
+body{font-family:Jua,sans-serif;background:#140d26}
+header.cartouche-bar{background:#1c1236;border-bottom:3px solid #ffc53d;padding:10px 14px}
+header strong{font-size:18px}
+#hud-floor{font:28px 'Black Han Sans',sans-serif;color:#ffd45c}
+footer.tablet-panel{background:#1c1236;border:0;border-top:3px solid #ffc53d;box-shadow:none;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+footer .text-\[\#593a1a\],footer strong{color:#f7ecff!important;font-size:14px}
+#btn-buy-max{color:#2a1600!important}
+#btn-upg-worker,#btn-upg-pickaxe,#btn-upg-speed{background:linear-gradient(#ffd964,#ff9f1c);border:0;border-radius:16px;box-shadow:0 5px 0 #a85400;color:#2a1600;min-height:92px;display:flex;flex-direction:column;align-items:center;opacity:1}
+#btn-upg-worker span,#btn-upg-pickaxe span,#btn-upg-speed span{color:#2a1600;font-size:14px}
+#btn-upg-worker::before{content:"👷";font-size:26px}
+#btn-upg-pickaxe::before{content:"⛏️";font-size:26px}
+#btn-upg-speed::before{content:"🛒";font-size:26px}
+footer button.stone-btn:disabled{background:#3a2d5c;box-shadow:0 5px 0 #241a3e}
+#btn-upg-worker:disabled span,#btn-upg-pickaxe:disabled span,#btn-upg-speed:disabled span{color:#a99cc9}
+#btn-upg-worker:active:not(:disabled),#btn-upg-pickaxe:active:not(:disabled),#btn-upg-speed:active:not(:disabled){transform:translateY(5px);box-shadow:none}
+header,header span{color:#f7ecff}
+header strong{color:#fff!important}
+footer .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#btn-upg-worker:disabled,#btn-upg-pickaxe:disabled,#btn-upg-speed:disabled{background:#3a2d5c;box-shadow:0 5px 0 #241a3e}
+.bar{height:14px;background:#0d0820;border-radius:9px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2ee6c5,#ffe45c);transition:width .25s}
+#bar-text{color:#f7ecff;font-size:13px;text-align:center;margin-top:3px}
+#dev{position:fixed;right:8px;top:110px;z-index:35;width:160px;text-align:right}
+#dev>div{display:none;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+#dev.open>div{display:grid}
+#dev button{background:#3a2d5c;color:#fff;border:1px solid #ffc53d;border-radius:8px;padding:7px 4px;font-size:12px}
+#gate{display:none;position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:30;background:#ffd45c;color:#2a1600;border:3px solid #fff;border-radius:99px;padding:12px 20px;font-size:16px;white-space:nowrap;box-shadow:0 0 24px #ffd45c}
+#tomb{display:none;position:fixed;inset:0;z-index:50;background:#0a0604f2;align-items:center;justify-content:center;color:#ffe9bd;text-align:center;touch-action:none}
+#tomb .room{width:min(360px,94vw);border:3px solid #b8863b;border-radius:18px;padding:16px;background:#1d120a}
+#tomb h2{font-size:22px;margin:0 0 8px}
+#tomb p{margin:8px 0}
+#tomb canvas{width:100%;border-radius:10px}
+#tomb button{background:#ffc53d;color:#2a1600;border-radius:12px;padding:12px 18px;margin:6px;font-size:16px}
+#tomb .jar{font-size:44px;background:#3a2617}
+#tomb .grid3{display:grid;grid-template-columns:repeat(3,1fr)}
+header{position:relative}
+#reset-btn{position:absolute;right:12px;top:10px;z-index:5;background:#b91c1c;color:#fff;border:2px solid #ffc53d;border-radius:10px;padding:8px 14px;font-size:14px}
+#dev{max-height:calc(100vh - 120px);overflow-y:auto}
+#tomb .jar svg{width:44px;height:44px;vertical-align:middle;pointer-events:none}
+#sound-btn{position:absolute;right:12px;top:54px;z-index:5;background:#3a2d5c;color:#fff;border:1px solid #ffc53d;border-radius:10px;padding:6px 10px;font-size:13px}
+#tomb{overflow-y:auto}
+body.ending #view-ctl,body.ending #dev{display:none}
+#view-ctl{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:5}
+#view-ctl button{width:44px;height:44px;border-radius:12px;background:#1c1236dd;border:1px solid #ffc53d;color:#fff;font-size:20px}
+@media (max-width:700px){header>.bar,#bar-text{margin-right:135px}}
+#tomb .big{font-size:28px;color:#ffd45c}
+#tomb .face{font-size:48px}
+#tomb .meter{height:16px;background:#000;border-radius:9px;overflow:hidden}
+#tomb .meter i{display:block;height:100%;width:0;background:#ffd45c}
+.ad-side{display:none!important}
+@media (min-width:1200px){body{padding:0}}
+#save-cert{display:none}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{height:100%!important}
+</style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+  <!-- 광고 자리: 안의 글자를 지우고 광고 코드를 넣으세요 -->
+  <aside class="ad-side" style="left:10px">광고 160×600</aside>
+  <aside class="ad-side" style="right:10px">광고 160×600</aside>
+
+  <!-- 상단 최소 HUD 바 (청금석 & 황금 카르투슈) -->
+  <header class="cartouche-bar z-20 shrink-0 w-full px-2.5 py-2 text-[#fdf3d7]">
+    <div class="mx-auto flex w-full max-w-4xl items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm font-bold">
+        <span class="inline-flex items-center gap-1 rounded-md border border-[#d4a017]/90 bg-[#0d2442]/90 px-2 py-0.5 font-egypt text-[#f7d972]">
+          <span id="hud-floor">1층</span>
+          <span id="hud-endless-badge" class="hidden rounded bg-[#d4a017] px-1 text-[10px] font-extrabold text-[#231405]">밤</span>
+        </span>
+        <span class="whitespace-nowrap">
+          <span class="text-[#d4a017]">석재</span>
+          <strong id="hud-stone" class="tabular-nums text-[#fff8e6]">0</strong>
+        </span>
+        <span class="whitespace-nowrap">
+          <span class="text-[#f4ca4d]">골드</span>
+          <strong id="hud-gold" class="tabular-nums text-[#ffe69a]">0</strong>
+        </span>
+        <span class="whitespace-nowrap hidden sm:inline">
+          <span class="text-[#c7e2ff]">인부</span>
+          <strong id="hud-workers" class="tabular-nums text-[#fff8e6]">1</strong>
+        </span>
+      </div>
+      <div class="relative shrink-0 flex items-center gap-1.5">
+        <div class="hidden sm:flex items-center gap-1 mr-1">
+          <button id="cam-quarry-btn" type="button" class="stone-btn rounded-lg px-2 py-1 text-[11px] font-bold">채석장</button>
+          <button id="cam-pyramid-btn" type="button" class="stone-btn rounded-lg px-2 py-1 text-[11px] font-bold">피라미드</button>
+          <button id="cam-east-btn" type="button" class="stone-btn rounded-lg px-2 py-1 text-[11px] font-bold">동쪽</button>
+        </div>
+        <button id="debug-toggle-btn" type="button" class="stone-btn rounded-lg px-2.5 py-1 text-xs font-extrabold">
+          ⚙️ 디버그
+        </button>
+        <div id="debug-panel" class="tablet-panel absolute right-0 top-9 hidden w-44 flex-col gap-1.5 rounded-xl p-2.5 z-30">
+          <div class="border-b border-[#754e24]/40 pb-1 text-center font-egypt text-[11px] font-bold text-[#593a1a]">
+            신관의 시험 도구
+          </div>
+          <button id="dbg-jump-5" type="button" class="stone-btn w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-bold">
+            +5층 점프
+          </button>
+          <button id="dbg-add-worker" type="button" class="stone-btn w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-bold">
+            인부 +3
+          </button>
+          <button id="dbg-spawn-golden" type="button" class="stone-btn w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-bold">
+            황금돌 소환
+          </button>
+          <button id="dbg-trigger-fever" type="button" class="stone-btn w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-bold">
+            피버 발동
+          </button>
+          <button id="dbg-trigger-storm" type="button" class="stone-btn w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-bold">
+            🌧️ 비/번개 소환
+          </button>
+          <button id="dbg-trigger-collapse" type="button" class="stone-btn w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-bold text-[#7c2214]">
+            💥 일부 붕괴
+          </button>
+          <button id="dbg-wake-nap" type="button" class="stone-btn w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-bold">
+            🪄 감시원 깨우기
+          </button>
+          <button id="dbg-reset" type="button" class="stone-btn w-full rounded-lg px-2.5 py-1.5 text-left text-xs font-bold text-[#7c2214]">
+            리셋
+          </button>
+        </div>
+      </div>
+    </div>
+  <div class="bar"><i id="bar-fill"></i></div><div id="bar-text"></div></header>
+
+  <!-- 메인 캔버스: 왼쪽 채석장 <-> 왕복하는 이집트 꼬마 인부들 <-> 오른쪽 벽돌 피라미드 -->
+  <main class="relative flex-1 w-full min-h-0 overflow-hidden bg-[#c9975a]">
+    <canvas id="pyramid-canvas" aria-label="고대 이집트 피라미드 채석 및 축조 캔버스"></canvas>
+  </main>
+
+  <!-- 하단 파피루스·사암 조작 패널 -->
+  <footer class="tablet-panel z-20 shrink-0 w-full rounded-none border-x-0 border-b-0 border-t-[3px] px-2.5 py-2.5">
+    <div class="mx-auto flex w-full max-w-4xl flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#593a1a]">
+          <span>탭 <strong id="hud-tap" class="text-[#35200c] tabular-nums">+1</strong></span>
+          <span class="text-[#754e24]/50">|</span>
+          <span>인부 <strong id="hud-workers-foot" class="text-[#1d4e89] tabular-nums">1명</strong></span>
+        </div>
+        <button id="btn-buy-max" type="button" class="stone-btn rounded-md px-2.5 py-0.5 text-[10px] sm:text-[11px] font-extrabold text-[#593a1a]">
+          MAX
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+        <button id="btn-upg-worker" type="button" class="stone-btn flex flex-col items-center justify-center rounded-lg px-1 py-1.5 text-center">
+          <span class="font-egypt text-[11px] sm:text-xs font-bold leading-tight">인부 고용</span>
+          <span id="upg-worker-lv" class="text-[10px] font-bold text-[#1d4e89]">Lv.1</span>
+          <span id="upg-worker-cost" class="mt-0.5 text-[10px] font-extrabold text-[#6b420c] tabular-nums">0G</span>
+        </button>
+
+        <button id="btn-upg-pickaxe" type="button" class="stone-btn flex flex-col items-center justify-center rounded-lg px-1 py-1.5 text-center">
+          <span class="font-egypt text-[11px] sm:text-xs font-bold leading-tight">곡괭이 강화</span>
+          <span id="upg-pickaxe-lv" class="text-[10px] font-bold text-[#1d4e89]">Lv.0</span>
+          <span id="upg-pickaxe-cost" class="mt-0.5 text-[10px] font-extrabold text-[#6b420c] tabular-nums">0G</span>
+        </button>
+
+        <button id="btn-upg-speed" type="button" class="stone-btn flex flex-col items-center justify-center rounded-lg px-1 py-1.5 text-center">
+          <span class="font-egypt text-[11px] sm:text-xs font-bold leading-tight">운반 수레</span>
+          <span id="upg-speed-lv" class="text-[10px] font-bold text-[#1d4e89]">Lv.0 / 5</span>
+          <span id="upg-speed-cost" class="mt-0.5 text-[10px] font-extrabold text-[#6b420c] tabular-nums">0G</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 100층 완공 엔딩 축하 오버레이 -->
+  <div
+    id="ending-modal"
+    class="fixed inset-0 z-40 hidden items-center justify-center bg-[#1e1207]/55 p-4 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="tablet-panel modal-pop w-full max-w-xs rounded-2xl p-5 text-center">
+      <div class="text-4xl leading-none">🏆</div>
+      <h2 class="mt-2 font-egypt text-lg font-black text-[#35200c]">100층 대피라미드 완공!</h2>
+      <p class="mt-1.5 text-xs leading-relaxed text-[#593a1a]">
+        황금 피라미디온이 꼭대기에 올라갔습니다.<br />
+        모든 인부가 만세를 부르며 완공을 축하합니다!
+      </p>
+      <div class="mt-3 rounded-xl border border-[#754e24]/40 bg-[#f7ebd2]/80 px-3 py-2 text-[11px] font-bold text-[#593a1a]">
+        총 인부 <strong id="ending-workers" class="text-[#1d4e89]">0명</strong>
+        <span class="mx-1.5 text-[#754e24]/40">|</span>
+        운반 수레 <strong id="ending-speed" class="text-[#9f700a]">Lv.0</strong>
+      </div>
+      <div class="mt-4 flex flex-col gap-2">
+        <button id="ending-restart-btn" type="button" class="gold-btn w-full rounded-xl px-4 py-2.5 text-sm font-extrabold">
+          🔄 처음부터 다시하기
+        </button>
+        <button id="ending-watch-btn" type="button" class="stone-btn w-full rounded-xl px-4 py-1.5 text-xs font-bold">
+          계속 만세 구경하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 스핑크스 수수께끼 모달 -->
+  <div
+    id="sphinx-modal"
+    class="fixed inset-0 z-40 hidden items-center justify-center bg-[#1e1207]/55 p-4 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="tablet-panel modal-pop w-full max-w-xs rounded-2xl p-5 text-center">
+      <div class="text-3xl leading-none">🦁</div>
+      <h2 class="mt-2 font-egypt text-base font-black text-[#35200c]">스핑크스의 수수께끼</h2>
+      <p id="sphinx-question" class="mt-2 text-xs leading-relaxed text-[#593a1a] font-bold">
+        아침엔 네 발, 낮엔 두 발, 저녁엔 세 발로 걷는 것은?
+      </p>
+      <div id="sphinx-options" class="mt-3 flex flex-col gap-1.5"></div>
+      <p id="sphinx-feedback" class="mt-2 hidden text-[11px] font-extrabold"></p>
+      <button id="sphinx-close-btn" type="button" class="stone-btn mt-3 w-full rounded-xl px-3 py-1.5 text-xs font-bold">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+       * 1. 공통 유틸리티
+       * ===================================================================== */
+      function formatCompact(value) {
+        const n = Math.floor(Number(value) || 0);
+        if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
+        if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+        if (n >= 10_000) return `${(n / 1_000).toFixed(1)}K`;
+        return n.toLocaleString("ko-KR");
+      }
+
+      function seededRand(seed) {
+        const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+        return x - Math.floor(x);
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      /* =====================================================================
+       * 2. 분리된 게임 엔진 (상태 / 업그레이드 / 버프 / 환생)
+       * ===================================================================== */
+      const UPGRADE_CATALOG = {
+        worker: { id: "worker", label: "인부 고용", baseCost: 18, costGrowth: 1.32, maxLevel: 20 },
+        pickaxe: { id: "pickaxe", label: "곡괭이 강화", baseCost: 15, costGrowth: 1.28 },
+        speed: { id: "speed", label: "운반 수레", baseCost: 28, costGrowth: 1.48, maxLevel: 5 },
+      };
+
+      function getBlocksPerFloor(floor) {
+        // 피라미드 외형은 3x3(9칸)을 유지하되, 하루 방치로 100층을 쾌적하게 깰 수 있도록 완만하게 유지
+        const f = Math.max(1, Math.floor(floor));
+        return 6 + Math.floor((f - 1) * 0.55);
+      }
+
+      function getStoneCostPerBrick(floor) {
+        // 고층에서도 채굴만 하다 멈추지 않도록 석재 요구량을 완만하게 유지
+        const f = Math.max(1, Math.floor(floor));
+        return 1 + Math.floor((f - 1) / 8);
+      }
+
+      function getFloorRewardGold(floor) {
+        const f = Math.max(1, Math.floor(floor));
+        return Math.floor(20 * Math.pow(1.24, f - 1));
+      }
+
+      function getUpgradeCost(id, level) {
+        const def = UPGRADE_CATALOG[id];
+        return Math.floor(def.baseCost * Math.pow(def.costGrowth, level));
+      }
+
+      function getBulkUpgradePlan(id, currentLevel, mode, gold) {
+        const def = UPGRADE_CATALOG[id];
+        if (!def) return { count: 0, cost: 0, unaffordable: true, maxed: false };
+        const maxLv = def.maxLevel ?? Infinity;
+        const remaining = Math.max(0, maxLv - currentLevel);
+        if (remaining <= 0) {
+          return { count: 0, cost: 0, unaffordable: true, maxed: true };
+        }
+        if (mode === "x1") {
+          const cost = getUpgradeCost(id, currentLevel);
+          return { count: 1, cost, unaffordable: gold < cost, maxed: false };
+        }
+        if (mode === "x10") {
+          const targetCount = Math.min(10, remaining);
+          let total = 0;
+          for (let i = 0; i < targetCount; i++) total += getUpgradeCost(id, currentLevel + i);
+          return { count: targetCount, cost: total, unaffordable: gold < total, maxed: false };
+        }
+        let total = 0;
+        let count = 0;
+        while (count < Math.min(100, remaining)) {
+          const c = getUpgradeCost(id, currentLevel + count);
+          if (total + c > gold) break;
+          total += c;
+          count++;
+        }
+        if (count === 0) {
+          return { count: 1, cost: getUpgradeCost(id, currentLevel), unaffordable: true, maxed: false };
+        }
+        return { count, cost: total, unaffordable: false, maxed: false };
+      }
+
+      function createInitialState() {
+        return {
+          resources: {
+            stone: 8, // 시작하자마자 3명의 인부가 바로 운반할 수 있도록 약간의 석재
+            gold: 20,
+            relic: 0,
+            relicShards: 0,
+          },
+          pyramid: {
+            currentFloor: 1,
+            floorProgress: 0,
+            blocksPlacedInFloor: 0,
+            blocksPerFloor: getBlocksPerFloor(1),
+            stoneCostPerBrick: getStoneCostPerBrick(1),
+            settledRelicSealFloors: [],
+          },
+          upgrades: {
+            worker: 3,
+            pickaxe: 0,
+            speed: 0,
+          },
+          buffs: {
+            feverActive: false,
+            feverUntil: 0,
+            goldenStone: {
+              active: false,
+              expiresAt: 0,
+              rewardType: "gold",
+            },
+          },
+          meta: {
+            prestigeCount: 0,
+            buyMode: "x1",
+          },
+        };
+      }
+
+      class PyramidGameEngine {
+        constructor() {
+          this.state = createInitialState();
+          this.listeners = new Set();
+        }
+
+        getSnapshot() {
+          const s = this.state;
+          return {
+            resources: { ...s.resources },
+            pyramid: {
+              ...s.pyramid,
+              settledRelicSealFloors: [...s.pyramid.settledRelicSealFloors],
+            },
+            upgrades: { ...s.upgrades },
+            buffs: {
+              feverActive: s.buffs.feverActive,
+              feverUntil: s.buffs.feverUntil,
+              goldenStone: { ...s.buffs.goldenStone },
+            },
+            meta: { ...s.meta },
+            derived: {
+              tapPower: this.getTapPower(),
+              workerSpeedMult: this.getWorkerSpeedMultiplier(),
+              claimableRelics: this.getClaimableRelics(),
+              relicMultiplier: this.getRelicMultiplier(),
+              stoneCostPerBrick: getStoneCostPerBrick(s.pyramid.currentFloor),
+            },
+          };
+        }
+
+        subscribe(fn) {
+          this.listeners.add(fn);
+          return () => this.listeners.delete(fn);
+        }
+
+        emit(type, payload = null) {
+          const snap = this.getSnapshot();
+          for (const fn of this.listeners) fn({ type, payload, state: snap });
+        }
+
+        getRelicMultiplier() {
+          return 1 + this.state.resources.relic * 0.5;
+        }
+
+        getTapPower(now = Date.now()) {
+          const base = 1 + Math.floor(this.state.upgrades.pickaxe * 0.75);
+          const feverMult = this.state.buffs.feverActive && now < this.state.buffs.feverUntil ? 2 : 1;
+          return Math.max(1, Math.floor(base * this.getRelicMultiplier() * feverMult));
+        }
+
+        getWorkerSpeedMultiplier(now = Date.now()) {
+          // 수레 최대 강화 Lv.5 기준에서도 수리·화장실·맥주·감기 기믹이 잘 보이도록 속도 폭을 적당히 조절
+          const base = 1 + this.state.upgrades.speed * 0.14;
+          const feverMult = this.state.buffs.feverActive && now < this.state.buffs.feverUntil ? 1.65 : 1.0;
+          return base * feverMult;
+        }
+
+        getClaimableRelics() {
+          const f = this.state.pyramid.currentFloor;
+          if (f < 10) return 0;
+          return Math.max(1, Math.floor((f - 5) / 5));
+        }
+
+        mineQuarry(now = Date.now()) {
+          this.tickBuffs(now);
+          const gained = this.getTapPower(now);
+          this.state.resources.stone += gained;
+          const payload = { gainedStone: gained };
+          this.emit("MINE_QUARRY", payload);
+          return payload;
+        }
+
+        consumeQuarryStone(amount = 1) {
+          if (this.state.resources.stone >= amount) {
+            this.state.resources.stone -= amount;
+            return true;
+          }
+          return false;
+        }
+
+        placeBrickOnPyramid(now = Date.now()) {
+          const p = this.state.pyramid;
+          p.blocksPlacedInFloor += 1;
+          p.floorProgress = p.blocksPlacedInFloor;
+
+          let floorCompleted = false;
+          let goldEarned = 0;
+          let relicEarned = 0;
+          let shardEarned = 0;
+          const completedFloor = p.currentFloor;
+
+          // 벽돌 1개 놓을 때마다 소소한 골드 팁
+          const brickTip = Math.max(1, Math.floor(getFloorRewardGold(completedFloor) * 0.08 * this.getRelicMultiplier()));
+          this.state.resources.gold += brickTip;
+          goldEarned += brickTip;
+
+          if (p.blocksPlacedInFloor >= p.blocksPerFloor) {
+            floorCompleted = true;
+            const bonusGold = Math.floor(getFloorRewardGold(completedFloor) * this.getRelicMultiplier());
+            this.state.resources.gold += bonusGold;
+            goldEarned += bonusGold;
+
+            // 5배수 유물 각인 층 정산
+            if (completedFloor % 5 === 0 && !p.settledRelicSealFloors.includes(completedFloor)) {
+              p.settledRelicSealFloors.push(completedFloor);
+              this.state.resources.relic += 1;
+              relicEarned = 1;
+            }
+
+            // 30층 초과 무한 구간 유물 조각 보상
+            if (completedFloor > 30) {
+              this.state.resources.relicShards += 1;
+              shardEarned = 1;
+              if (this.state.resources.relicShards >= 4) {
+                this.state.resources.relicShards -= 4;
+                this.state.resources.relic += 1;
+                relicEarned += 1;
+              }
+            }
+
+            p.currentFloor += 1;
+            p.blocksPlacedInFloor = 0;
+            p.floorProgress = 0;
+            p.blocksPerFloor = getBlocksPerFloor(p.currentFloor);
+            p.stoneCostPerBrick = getStoneCostPerBrick(p.currentFloor);
+          }
+
+          const payload = {
+            floorCompleted,
+            completedFloor,
+            goldEarned,
+            relicEarned,
+            shardEarned,
+          };
+          this.emit("BRICK_PLACED", payload);
+          return payload;
+        }
+
+        tickBuffs(now = Date.now()) {
+          if (this.state.buffs.feverActive && now >= this.state.buffs.feverUntil) {
+            this.state.buffs.feverActive = false;
+            this.emit("FEVER_ENDED");
+          }
+          if (this.state.buffs.goldenStone.active && now >= this.state.buffs.goldenStone.expiresAt) {
+            this.state.buffs.goldenStone.active = false;
+            this.emit("GOLDEN_EXPIRED");
+          }
+        }
+
+        spawnGoldenStone(now = Date.now(), durationMs = 12000) {
+          const types = ["gold", "stone", "fever"];
+          const roll = Math.random();
+          const rewardType = roll < 0.1 ? types[2] : types[roll < 0.55 ? 0 : 1];
+          this.state.buffs.goldenStone = {
+            active: true,
+            expiresAt: now + durationMs,
+            rewardType,
+          };
+          this.emit("GOLDEN_SPAWNED", { rewardType });
+        }
+
+        claimGoldenStone(now = Date.now()) {
+          const gs = this.state.buffs.goldenStone;
+          if (!gs.active || now >= gs.expiresAt) return null;
+          gs.active = false;
+
+          const floor = this.state.pyramid.currentFloor;
+          let reward;
+          if (gs.rewardType === "gold") {
+            const amount = Math.floor(getFloorRewardGold(floor) * 3.5 * this.getRelicMultiplier());
+            this.state.resources.gold += amount;
+            reward = { type: "gold", amount };
+          } else if (gs.rewardType === "stone") {
+            const amount = Math.max(6, this.state.pyramid.blocksPerFloor * 2);
+            this.state.resources.stone += amount;
+            reward = { type: "stone", amount };
+          } else {
+            this.triggerFever(now, 9000);
+            reward = { type: "fever", durationMs: 9000 };
+          }
+          this.emit("GOLDEN_CLAIMED", reward);
+          return reward;
+        }
+
+        triggerFever(now = Date.now(), durationMs = 10000) {
+          const baseEnd =
+            this.state.buffs.feverActive && this.state.buffs.feverUntil > now
+              ? this.state.buffs.feverUntil
+              : now;
+          this.state.buffs.feverActive = true;
+          this.state.buffs.feverUntil = baseEnd + durationMs;
+          this.emit("FEVER_STARTED", { until: this.state.buffs.feverUntil });
+        }
+
+        setBuyMode(mode) {
+          if (mode === "x1" || mode === "x10" || mode === "MAX") {
+            this.state.meta.buyMode = mode;
+            this.emit("BUY_MODE_CHANGED", { mode });
+          }
+        }
+
+        buyUpgrade(id) {
+          const currentLv = this.state.upgrades[id];
+          if (currentLv === undefined) return false;
+          const mode = this.state.meta.buyMode;
+          const plan = getBulkUpgradePlan(id, currentLv, mode, this.state.resources.gold);
+          if (plan.count <= 0 || plan.unaffordable || this.state.resources.gold < plan.cost) return false;
+
+          this.state.resources.gold -= plan.cost;
+          this.state.upgrades[id] += plan.count;
+          this.emit("UPGRADE_BOUGHT", { id, bought: plan.count, level: this.state.upgrades[id] });
+          return true;
+        }
+
+        prestige() {
+          const gain = this.getClaimableRelics();
+          if (gain <= 0) return null;
+
+          const totalRelic = this.state.resources.relic + gain;
+          const prevBuyMode = this.state.meta.buyMode;
+          const nextCount = this.state.meta.prestigeCount + 1;
+
+          this.state = createInitialState();
+          this.state.resources.relic = totalRelic;
+          this.state.meta.buyMode = prevBuyMode;
+          this.state.meta.prestigeCount = nextCount;
+          this.emit("PRESTIGE", { gain, totalRelic });
+          return { gain, totalRelic };
+        }
+
+        debugJumpFloors(delta = 5) {
+          const p = this.state.pyramid;
+          const target = Math.min(100, Math.max(1, p.currentFloor + delta));
+          for (let f = p.currentFloor; f < target; f++) {
+            if (f % 5 === 0 && !p.settledRelicSealFloors.includes(f)) {
+              p.settledRelicSealFloors.push(f);
+              this.state.resources.relic += 1;
+            }
+            if (f > 30) {
+              this.state.resources.relicShards += 1;
+              if (this.state.resources.relicShards >= 4) {
+                this.state.resources.relicShards -= 4;
+                this.state.resources.relic += 1;
+              }
+            }
+          }
+          p.currentFloor = target;
+          p.blocksPlacedInFloor = 0;
+          p.floorProgress = 0;
+          p.blocksPerFloor = getBlocksPerFloor(target);
+          p.stoneCostPerBrick = getStoneCostPerBrick(target);
+          this.state.resources.gold += getFloorRewardGold(target);
+          this.emit("DEBUG_JUMP", { currentFloor: target });
+        }
+
+        debugAddWorkers(count = 3) {
+          this.state.upgrades.worker += count;
+          this.state.resources.stone += count * 4;
+          this.emit("DEBUG_ADD_WORKERS", { count, total: this.state.upgrades.worker });
+        }
+
+        collapseBricks(amount = 1) {
+          const p = this.state.pyramid;
+          if (p.blocksPlacedInFloor > 0) {
+            const lost = Math.min(p.blocksPlacedInFloor, amount);
+            p.blocksPlacedInFloor -= lost;
+            p.floorProgress = p.blocksPlacedInFloor;
+            this.emit("BRICK_COLLAPSED", { lost, currentFloor: p.currentFloor });
+            return { lost, droppedFloor: false };
+          }
+          if (p.currentFloor > 1) {
+            p.currentFloor -= 1;
+            p.blocksPerFloor = getBlocksPerFloor(p.currentFloor);
+            p.stoneCostPerBrick = getStoneCostPerBrick(p.currentFloor);
+            p.blocksPlacedInFloor = Math.max(0, p.blocksPerFloor - 1);
+            p.floorProgress = p.blocksPlacedInFloor;
+            this.emit("BRICK_COLLAPSED", { lost: 1, droppedFloor: true, currentFloor: p.currentFloor });
+            return { lost: 1, droppedFloor: true };
+          }
+          return { lost: 0, droppedFloor: false };
+        }
+
+        reset() {
+          this.state = createInitialState();
+          this.emit("RESET");
+        }
+      }
+
+      /* =====================================================================
+       * 3. 캔버스 월드 렌더러 (배경 / 채석장 / 인부 / 벽돌 피라미드 / 고도계)
+       * ===================================================================== */
+      function createAmbientMotes(count = 34) {
+        const motes = [];
+        for (let i = 0; i < count; i++) {
+          motes.push({
+            xRatio: seededRand(i * 3.1 + 1),
+            yRatio: 0.12 + seededRand(i * 5.7 + 2) * 0.72,
+            radius: 1 + seededRand(i * 2.3 + 4) * 2.2,
+            speedX: 0.000012 + seededRand(i * 7.9 + 3) * 0.000024,
+            phase: i * 0.9,
+          });
+        }
+        return motes;
+      }
+
+      function createStars(count = 48) {
+        const stars = [];
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            xRatio: seededRand(i * 11.3 + 7),
+            yRatio: 0.04 + seededRand(i * 4.9 + 5) * 0.48,
+            radius: 0.8 + seededRand(i * 6.1 + 9) * 1.6,
+            phase: i * 1.37,
+          });
+        }
+        return stars;
+      }
+
+      function drawDistantPyramid(ctx, cx, baseY, size, lightColor, shadowColor) {
+        const halfW = size * 0.72;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx, baseY - size);
+        ctx.lineTo(cx - halfW, baseY);
+        ctx.lineTo(cx + halfW * 0.18, baseY);
+        ctx.closePath();
+        ctx.fillStyle = lightColor;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(cx, baseY - size);
+        ctx.lineTo(cx + halfW * 0.18, baseY);
+        ctx.lineTo(cx + halfW, baseY);
+        ctx.closePath();
+        ctx.fillStyle = shadowColor;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawDune(ctx, worldW, height, baseY, amp, freq, phase, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+        for (let x = 0; x <= worldW + 40; x += 40) {
+          const y = baseY + Math.sin(x * 0.01 * freq + phase) * amp;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(worldW, height);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBrick(ctx, x, y, w, h, seed = 0, isSeal = false, isTop = false, isGolden = false) {
+        ctx.save();
+        const shade = (seededRand(seed * 7.1 + 1) - 0.5) * 14;
+        if (isGolden) {
+          ctx.fillStyle = "#f4ca4d";
+        } else if (isSeal) {
+          ctx.fillStyle = "#d4a017";
+        } else {
+          const r = clamp(Math.round(216 + shade), 0, 255);
+          const g = clamp(Math.round(176 + shade), 0, 255);
+          const b = clamp(Math.round(112 + shade), 0, 255);
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+        }
+        ctx.fillRect(x, y, w, h);
+
+        // 윗면 하이라이트
+        ctx.fillStyle = isGolden || isSeal ? "rgba(255, 250, 210, 0.55)" : "rgba(255, 240, 200, 0.38)";
+        ctx.fillRect(x, y, w, 2.5);
+
+        // 아랫면/우측 그림자
+        ctx.fillStyle = "rgba(68, 42, 14, 0.25)";
+        ctx.fillRect(x, y + h - 2.5, w, 2.5);
+        ctx.fillRect(x + w - 2.5, y, 2.5, h);
+
+        ctx.strokeStyle = isTop ? "#5c3d1e" : "rgba(74, 46, 18, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
+
+      /* 감시원 캐릭터 (붉은 두건 + 청금석 조끼 + 황금 지팡이/회초리) */
+      function drawOverseer(ctx, ov, now) {
+        const { x, y, dir, state, walkPhase, whipTimer } = ov;
+        const walking = state === "toNap" || state === "patrol";
+        const bob = walking ? Math.abs(Math.sin(walkPhase)) * 3.5 : 0;
+        const legSwing = walking ? Math.sin(walkPhase) * 6 : 0;
+        const bodyY = y - bob;
+
+        ctx.save();
+        ctx.translate(x, bodyY);
+
+        // 발밑 그림자
+        ctx.fillStyle = "rgba(48, 28, 10, 0.3)";
+        ctx.beginPath();
+        ctx.ellipse(0, bob + 2, 11, 3.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.scale(dir >= 0 ? 1 : -1, 1);
+
+        // 다리
+        ctx.strokeStyle = "#7a4722";
+        ctx.lineWidth = 3.4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-2, -9);
+        ctx.lineTo(-2 - legSwing, 0);
+        ctx.moveTo(3, -9);
+        ctx.lineTo(3 + legSwing, 0);
+        ctx.stroke();
+
+        // 흰색 리넨 킬트 + 황금 허리띠
+        ctx.fillStyle = "#f7f0de";
+        ctx.strokeStyle = "#5c3d1e";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-6.5, -16);
+        ctx.lineTo(6.5, -16);
+        ctx.lineTo(8, -7);
+        ctx.lineTo(-8, -7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#d4a017";
+        ctx.fillRect(-6.5, -16.5, 13, 2.5);
+
+        // 청금석 조끼 상체
+        ctx.fillStyle = "#1d4e89";
+        ctx.beginPath();
+        ctx.roundRect(-5.5, -26, 11, 10.5, 3);
+        ctx.fill();
+
+        // 황금 목장식
+        ctx.fillStyle = "#f4ca4d";
+        ctx.fillRect(-5, -25.5, 10, 2.2);
+
+        // 머리
+        ctx.fillStyle = "#c9814b";
+        ctx.beginPath();
+        ctx.arc(0, -32.5, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 붉은 두건 (감시원 포인트)
+        ctx.fillStyle = "#b91c1c";
+        ctx.beginPath();
+        ctx.arc(-0.5, -34, 6.7, Math.PI * 0.88, Math.PI * 2.08);
+        ctx.lineTo(-5.5, -27);
+        ctx.lineTo(-8.5, -27);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#f4ca4d";
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(-6, -34);
+        ctx.lineTo(6.2, -34);
+        ctx.stroke();
+
+        // 매서운 눈썹 & 눈
+        ctx.fillStyle = "#2b1908";
+        ctx.beginPath();
+        ctx.arc(2.7, -31.5, 1.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#2b1908";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0.8, -34.2);
+        ctx.lineTo(4.2, -33.2);
+        ctx.stroke();
+
+        // 오른팔 & 회초리(황금 지팡이)
+        const swing = state === "whip" ? Math.sin(whipTimer * 18) * 1.15 : 0;
+        ctx.save();
+        ctx.translate(4, -22);
+        ctx.rotate(swing - 0.25);
+        ctx.strokeStyle = "#b8713e";
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(8, 2);
+        ctx.stroke();
+        // 회초리 막대
+        ctx.strokeStyle = "#f4ca4d";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(8, 2);
+        ctx.lineTo(22, -6);
+        ctx.stroke();
+        ctx.restore();
+
+        // 말풍선
+        if (ov.bubble) {
+          ctx.save();
+          ctx.scale(dir >= 0 ? 1 : -1, 1);
+          ctx.fillStyle = "rgba(255, 248, 224, 0.94)";
+          ctx.strokeStyle = "#b91c1c";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.roundRect(-11, -64, 22, 16, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = "11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(ov.bubble, 0, -56);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /* 이집트 꼬마 인부 캐릭터 */
+      function drawChibiWorker(ctx, w, now, feverActive) {
+        const { x, y, dir, state, carrying, walkPhase, bubble } = w;
+        const walking =
+          state === "toQuarry" ||
+          state === "toPyramid" ||
+          state === "toRepair" ||
+          state === "toHeal" ||
+          state === "toEat" ||
+          state === "toToilet" ||
+          state === "toPray" ||
+          state === "toNap";
+        const isLying = state === "napping" || state === "injured";
+        const isCheer = state === "cheer";
+        const bob = isCheer
+          ? Math.abs(Math.sin(now * 0.008 + w.id)) * 10
+          : walking
+            ? Math.abs(Math.sin(walkPhase)) * 3.2
+            : 0;
+        const legSwing = walking ? Math.sin(walkPhase) * 5.2 : 0;
+
+        ctx.save();
+        ctx.translate(x, y - bob);
+
+        // 발밑 그림자
+        ctx.fillStyle = "rgba(48, 28, 10, 0.28)";
+        ctx.beginPath();
+        ctx.ellipse(0, bob + 2, isLying ? 15 : 9, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isLying) {
+          ctx.translate(0, -6);
+          ctx.rotate(dir >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+        } else {
+          ctx.scale(dir >= 0 ? 1 : -1, 1);
+        }
+
+        // 다리
+        ctx.strokeStyle = "#7a4722";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-2, -8);
+        ctx.lineTo(-2 - legSwing, 0);
+        ctx.moveTo(2.5, -8);
+        ctx.lineTo(2.5 + legSwing, 0);
+        ctx.stroke();
+
+        // 흰색 리넨 킬트
+        ctx.fillStyle = feverActive ? "#fef08a" : "#f7f0de";
+        ctx.strokeStyle = "#5c3d1e";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-5.5, -14);
+        ctx.lineTo(5.5, -14);
+        ctx.lineTo(7, -6.5);
+        ctx.lineTo(-7, -6.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 상체
+        ctx.fillStyle = "#c9814b";
+        ctx.beginPath();
+        ctx.roundRect(-5, -22.5, 10, 9, 2.5);
+        ctx.fill();
+
+        // 팔 (만세 / 벽돌 들기 / 일반)
+        ctx.strokeStyle = "#c9814b";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        if (isCheer) {
+          ctx.moveTo(-4.5, -20);
+          ctx.lineTo(-9, -33);
+          ctx.moveTo(4.5, -20);
+          ctx.lineTo(9, -33);
+        } else if (carrying) {
+          ctx.moveTo(-4, -20);
+          ctx.lineTo(-6, -30);
+          ctx.moveTo(4, -20);
+          ctx.lineTo(6, -30);
+        } else if (state === "praying") {
+          ctx.moveTo(4, -19);
+          ctx.lineTo(10, -23);
+        } else {
+          ctx.moveTo(-4, -19);
+          ctx.lineTo(-6 + legSwing * 0.4, -13);
+          ctx.moveTo(4, -19);
+          ctx.lineTo(6 - legSwing * 0.4, -13);
+        }
+        ctx.stroke();
+
+        // 머리
+        ctx.fillStyle = "#d18b54";
+        ctx.beginPath();
+        ctx.arc(0, -28.5, 5.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 머리띠 / 두건
+        ctx.fillStyle = "#f7f0de";
+        ctx.beginPath();
+        ctx.arc(0, -29.8, 5.9, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#1d4e89";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-5.5, -29.6);
+        ctx.lineTo(5.6, -29.6);
+        ctx.stroke();
+
+        // 눈
+        ctx.fillStyle = "#2b1908";
+        ctx.beginPath();
+        ctx.arc(2.4, -27.8, 1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 들고 있는 벽돌
+        if (carrying && !isLying) {
+          drawBrick(ctx, -8, -42, 16, 10, w.id * 7, false, false, false);
+        }
+
+        ctx.restore();
+
+        // 말풍선 (항상 똑바로 표시)
+        if (bubble) {
+          ctx.save();
+          const by = isLying ? y - 34 : y - bob - (carrying ? 54 : 48);
+          ctx.fillStyle = "rgba(255, 248, 224, 0.94)";
+          ctx.strokeStyle = "#7a5226";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(x - 11, by - 9, 22, 16, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = "11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(bubble, x, by - 1);
+          ctx.restore();
+        }
+      }
+
+      function createPyramidWorldController(canvas, engine) {
+        const ctx = canvas.getContext("2d");
+        const ambientMotes = createAmbientMotes(34);
+        const stars = createStars(48);
+
+        const particles = [];
+        const floatingTexts = [];
+        const fireworks = [];
+        const ripples = [];
+        const workers = [];
+        const rainDrops = [];
+        const damagedSlots = [];
+        let nextWorkerId = 1;
+        let stormTimer = 0;
+        let sandstormTimer = 0;
+        const sandParticles = [];
+        let lightningFlash = 0;
+        let skyNightBlend = 0;
+        let camelCaravan = null;
+        let nextCamelTimer = 18;
+        let rafId = null;
+        let lastTime = performance.now();
+        let audioCtx = null;
+        let windNode = null;
+        let endingModalShown = false;
+        let lastAltitudeTier = 0;
+        let viewW = 800;
+        let viewH = 480;
+        let dpr = 1;
+        let zoom = 1;
+        let userZoom = 0;
+        try { userZoom = Number(localStorage.getItem("pyramid-zoom")) || 0; } catch (_) {}
+        let cameraPanX = 0;
+        let targetPanX = 0;
+        let isDragging = false;
+        let dragMoved = false;
+        let dragStartX = 0;
+        let dragStartPanX = 0;
+
+        const layout = {
+          worldWidth: 1800,
+          groundY: 400,
+          quarryX: 160,
+          campX: 430,
+          toiletX: 540,
+          pyramidBaseX: 980,
+          sphinxX: 1380,
+        };
+
+        const overseer = {
+          x: 680,
+          y: 400,
+          dir: 1,
+          state: "patrol",
+          targetWorkerId: null,
+          patrolTargetX: 760,
+          walkPhase: 0,
+          whipTimer: 0,
+          bubble: null,
+          bubbleTimer: 0,
+        };
+
+        // 직접 작곡한 배경음악: 10층마다 점점 풍성해짐
+        function startBgm(ac) {
+          const out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
+          const hz = (n) => 329.63 * Math.pow(2, n / 12);
+          const tone = (f, t, d, v, type, attack = 0.012, f2) => {
+            const o = ac.createOscillator(), a = ac.createGain();
+            o.type = type; o.frequency.setValueAtTime(f, t);
+            if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+            a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(v, t + attack); a.gain.exponentialRampToValueAtTime(0.0001, t + d);
+            o.connect(a); a.connect(out); o.start(t); o.stop(t + d + 0.02);
+          };
+          const _ = null;
+          const S = [0, _, _, _, 4, _, _, _, 5, _, 4, _, 1, _, _, _, 0, _, _, _, 7, _, _, _, 5, _, 4, _, 0, _, _, _];
+          const M = [4, _, 5, _, 7, _, _, 5, 4, _, 1, _, 4, _, _, _, 5, _, 7, _, 8, _, 7, 5, 4, _, 1, _, 0, _, _, _];
+          const A = [0, 1, 4, 1, 0, _, 0, _, 4, 5, 7, 5, 4, 1, 0, _];
+          const B = [7, 8, 7, 5, 4, 5, 7, _, 5, 4, 1, 4, 1, -2, 0, _];
+          const C = [12, _, 12, 10, 8, 10, 8, 7, 8, _, 7, 5, 4, 5, 4, 1];
+          // 단계별 곡 (0~9층, 10~19층, ... 90층~)
+          const songs = [S, M, [...M, ...S], [...A, ...A, ...M], [...A, ...B], [...B, ...M], [...A, ...B, ...A, ...C], [...C, ...B], [...A, ...C, ...B, ...C], [...C, ...C, ...B, ...A, ...C, ...A]];
+          // [빠르기, 악기, 음높이, 북 단계, 이름]
+          const looks = [[70,"sine",0,0,"고요한 사막"],[92,"triangle",3,1,"첫 삽"],[100,"square",-2,2,"일꾼의 행진"],[108,"triangle",5,2,"시장 거리"],[114,"sawtooth",0,3,"붉은 노을"],
+            [120,"square",3,3,"구름 위"],[128,"sawtooth",-4,4,"신전의 북"],[134,"square",5,4,"별의 계단"],[142,"sawtooth",2,5,"파라오의 부름"],[152,"sawtooth",7,5,"마지막 돌"]];
+          let i = 0, stage = -1, next = ac.currentTime + 0.1;
+          setInterval(() => {
+            const wanted = clamp(Math.floor(engine.state.pyramid.currentFloor / 10), 0, 9);
+            if (wanted !== stage) {
+              if (stage >= 0) spawnFloatingText(`🎵 ${looks[wanted][4]}`, null, cameraPanX + viewW / 2, 90, "#fde68a", true);
+              stage = wanted; i = 0;
+            }
+            if (next < ac.currentTime) next = ac.currentTime + 0.05;
+            while (next < ac.currentTime + 0.3) {
+              const [tempo, voice, key, drum] = looks[stage];
+              const b = i % 8, t = next, song = songs[stage], n = song[i % song.length], step = 60 / tempo / 2;
+              const soft = voice === "square" || voice === "sawtooth" ? 0.4 : 1;
+              if (n !== _) {
+                if (stage === 0) tone(hz(n), t, step * 3.5, 0.08, "sine", 0.08);
+                else tone(hz(n + key), t, step * 1.5, 0.07 * soft, voice);
+                if (drum >= 4) tone(hz(n + key - 5), t, step * 1.4, 0.022, "triangle");
+              }
+              if (b === 0) {
+                tone(hz(key - 24), t, step * 8, 0.06, "sine", 0.4);
+                tone(hz(key - 17), t, step * 8, 0.035, "sine", 0.6);
+              }
+              if (drum >= 1 && (b === 0 || b === 4 || (drum >= 3 && b === 3))) tone(140, t, 0.18, 0.12 + drum * 0.012, "sine", 0.005, 55);
+              if (drum >= 2 && (b === 2 || b === 6 || (drum >= 4 && b === 7))) tone(820, t, 0.06, 0.04, "square", 0.005, 420);
+              if (drum >= 3) tone(6000, t, 0.025, b % 2 ? 0.006 : 0.012, "square", 0.003, 4000);
+              if (drum >= 5) tone(hz(key + [0, 4, 7, 12, 7, 4, 1, 4][b] + 12), t, step * 0.9, 0.016, "triangle");
+              next += step; i++;
+            }
+          }, 100);
+        }
+
+        function ensureAudio() {
+          if (window.muted) return null;
+          try {
+            if (!audioCtx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return null;
+              audioCtx = new AC();
+            }
+            if (audioCtx.state === "suspended") {
+              audioCtx.resume().catch(() => {});
+            }
+            if (!windNode && audioCtx) {
+              const bufferSize = audioCtx.sampleRate * 2;
+              const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+              const data = buffer.getChannelData(0);
+              for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * 0.12;
+              }
+              const src = audioCtx.createBufferSource();
+              src.buffer = buffer;
+              src.loop = true;
+              const filter = audioCtx.createBiquadFilter();
+              filter.type = "bandpass";
+              filter.frequency.value = 320;
+              filter.Q.value = 0.7;
+              const gain = audioCtx.createGain();
+              gain.gain.value = 0.012;
+              src.connect(filter);
+              filter.connect(gain);
+              gain.connect(audioCtx.destination);
+              src.start();
+              windNode = src;
+              startBgm(audioCtx);
+            }
+            return audioCtx;
+          } catch (_) {
+            return null;
+          }
+        }
+
+        function playSfx(type) {
+          const ac = ensureAudio();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          if (type === "mine") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(280 + Math.random() * 80, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.06);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.start(now);
+            osc.stop(now + 0.075);
+          } else if (type === "brick") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(60, now + 0.08);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now);
+            osc.stop(now + 0.095);
+          } else if (type === "whip") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(900, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.09);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.105);
+          } else if (type === "bonus") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(523, now);
+            osc.frequency.setValueAtTime(659, now + 0.06);
+            osc.frequency.setValueAtTime(784, now + 0.12);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.26);
+          }
+        }
+
+        function spawnStoneChips(x, y, count = 7, color = "#d8b070") {
+          for (let i = 0; i < count; i++) {
+            const ang = -Math.PI * (0.15 + Math.random() * 0.7);
+            const spd = 70 + Math.random() * 140;
+            particles.push({
+              x,
+              y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 40,
+              size: 2.5 + Math.random() * 3.5,
+              life: 0.45 + Math.random() * 0.35,
+              maxLife: 0.8,
+              color,
+            });
+          }
+        }
+
+        function spawnFloatingText(text, subText, x, y, color = "#fff8dc", big = false) {
+          floatingTexts.push({
+            text,
+            subText,
+            x,
+            y,
+            vy: big ? -32 : -44,
+            life: big ? 1.8 : 1.0,
+            maxLife: big ? 1.8 : 1.0,
+            color,
+            big,
+          });
+        }
+
+        function spawnFirework(x, y) {
+          const colors = ["#f4ca4d", "#fb7185", "#38bdf8", "#a78bfa", "#4ade80"];
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          for (let i = 0; i < 22; i++) {
+            const a = (Math.PI * 2 * i) / 22 + Math.random() * 0.12;
+            const s = 60 + Math.random() * 120;
+            fireworks.push({
+              x,
+              y,
+              vx: Math.cos(a) * s,
+              vy: Math.sin(a) * s,
+              life: 0.9 + Math.random() * 0.5,
+              maxLife: 1.4,
+              color,
+            });
+          }
+        }
+
+        function resize() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          viewW = Math.max(320, rect.width);
+          viewH = Math.max(240, rect.height);
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(viewW * dpr);
+          canvas.height = Math.floor(viewH * dpr);
+          zoom = clamp(Math.min(viewW / 1600, viewH / 360), 0.65, 1.6);
+          const maxZoom = Math.max(0.7, Math.min(1.2, viewH / 330)), minZoom = viewW < 700 ? 0.45 : 0.6;
+          zoom = clamp(userZoom || (viewW < 700 ? 0.9 : zoom), minZoom, maxZoom);
+          ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+          viewW /= zoom;
+          viewH /= zoom;
+
+          layout.worldWidth = Math.max(viewW, 1600);
+          layout.groundY = Math.round(viewH - Math.max(60, viewH * 0.18));
+          layout.quarryX = 160;
+          layout.campX = 420;
+          layout.toiletX = 610;
+          layout.pyramidBaseX = layout.worldWidth - 650;
+          layout.sphinxX = layout.worldWidth - 180;
+
+          const maxPan = Math.max(0, layout.worldWidth - viewW);
+          cameraPanX = clamp(cameraPanX, 0, maxPan);
+          targetPanX = clamp(targetPanX, 0, maxPan);
+        }
+
+        function syncWorkers(targetCount) {
+          while (workers.length < targetCount) {
+            workers.push({
+              id: nextWorkerId++,
+              x: layout.quarryX + Math.random() * 260,
+              y: layout.groundY,
+              dir: 1,
+              state: "toQuarry",
+              carrying: false,
+              walkPhase: Math.random() * Math.PI * 2,
+              timer: 0,
+              bubble: null,
+              speedBoost: 1,
+              boostTimer: 0,
+              holeKey: null,
+            });
+          }
+          if (workers.length > targetCount) {
+            workers.length = targetCount;
+          }
+        }
+
+        function wakeNapWorker(specificWorker = null) {
+          const target = specificWorker || workers.find((w) => w.state === "napping");
+          if (!target) return false;
+          overseer.state = "toNap";
+          overseer.targetWorkerId = target.id;
+          overseer.bubble = "😠";
+          overseer.bubbleTimer = 1.2;
+          return true;
+        }
+
+        function focusCamera(zone) {
+          const maxPan = Math.max(0, layout.worldWidth - viewW);
+          if (zone === "quarry") targetPanX = 0;
+          else if (zone === "pyramid") targetPanX = clamp(layout.pyramidBaseX - viewW * 0.5, 0, maxPan);
+          else if (zone === "east") targetPanX = maxPan;
+        }
+
+        function updateOverseer(dt) {
+          if (overseer.bubbleTimer > 0) {
+            overseer.bubbleTimer -= dt;
+            if (overseer.bubbleTimer <= 0) overseer.bubble = null;
+          }
+          overseer.y = layout.groundY;
+
+          if (overseer.state === "toNap") {
+            const target = workers.find((w) => w.id === overseer.targetWorkerId);
+            if (!target || target.state !== "napping") {
+              overseer.state = "patrol";
+              overseer.targetWorkerId = null;
+              return;
+            }
+            const tx = target.x - 24;
+            const dx = tx - overseer.x;
+            if (Math.abs(dx) < 10) {
+              overseer.state = "whip";
+              overseer.whipTimer = 0.45;
+              overseer.dir = target.x >= overseer.x ? 1 : -1;
+              playSfx("whip");
+              target.state = "toQuarry";
+              target.bubble = "😠";
+              target.speedBoost = 1.8;
+              target.boostTimer = 5;
+              spawnFloatingText("찰싹!", "일어나라!", target.x, target.y - 48, "#fca5a5");
+            } else {
+              overseer.dir = dx >= 0 ? 1 : -1;
+              overseer.x += overseer.dir * 165 * dt;
+              overseer.walkPhase += dt * 13;
+            }
+          } else if (overseer.state === "whip") {
+            overseer.whipTimer -= dt;
+            if (overseer.whipTimer <= 0) {
+              overseer.state = "patrol";
+              overseer.targetWorkerId = null;
+            }
+          } else {
+            const dx = overseer.patrolTargetX - overseer.x;
+            if (Math.abs(dx) < 8) {
+              overseer.patrolTargetX = layout.quarryX + 120 + Math.random() * (layout.pyramidBaseX - layout.quarryX - 180);
+            } else {
+              overseer.dir = dx >= 0 ? 1 : -1;
+              overseer.x += overseer.dir * 42 * dt;
+              overseer.walkPhase += dt * 6;
+            }
+          }
+        }
+
+        function updateWorkers(dt, now, snap) {
+          syncWorkers(snap.upgrades.worker);
+          const baseSpeed = 125 * snap.derived.workerSpeedMult * (sandstormTimer > 0 ? 0.72 : 1) * (swarm ? 0.35 : 1);
+
+          if (snap.pyramid.currentFloor >= 100) {
+            workers.forEach((w) => {
+              w.y = layout.groundY;
+              w.state = "cheer";
+              w.carrying = false;
+              w.bubble = "🙌";
+            });
+            return;
+          }
+
+          if (boss) {
+            workers.forEach((w, i) => {
+              w.x = layout.pyramidBaseX - 430 + boss.p * 370 + (i % 10) * 16; w.y = layout.groundY + Math.floor(i / 10) * 10;
+              w.state = "toPyramid"; w.carrying = false; w.dir = 1; w.walkPhase += dt * 6; w.bubble = null; w.holeKey = null;
+            });
+            return;
+          }
+
+          for (const w of workers) {
+            if (w.state === "cheer") {
+              w.state = "toQuarry";
+              w.bubble = null;
+            }
+            if (w.boostTimer > 0) {
+              w.boostTimer -= dt;
+              if (w.boostTimer <= 0) w.speedBoost = 1;
+            }
+            const spd = baseSpeed * (w.speedBoost || 1);
+            w.y = layout.groundY;
+
+            // 수리 구멍 1곳당 1명 배정
+            if (damagedSlots.length > 0 && w.state === "toQuarry") {
+              const unassigned = damagedSlots.find(
+                (slot) => !workers.some((other) => other.holeKey === slot.key && (other.state === "toRepair" || other.state === "repairing"))
+              );
+              if (unassigned) {
+                w.state = "toRepair";
+                w.holeKey = unassigned.key;
+                w.bubble = "🔧";
+              }
+            }
+
+            if (w.state === "toRepair") {
+              const slot = damagedSlots.find((s) => s.key === w.holeKey);
+              if (!slot) { w.state = "toQuarry"; w.holeKey = null; w.bubble = null; continue; }
+              const tx = spot(slot).x;
+              const dx = tx - w.x;
+              if (Math.abs(dx) < 8) {
+                w.state = "repairing";
+                w.timer = 1.6;
+                w.bubble = "🔨";
+              } else {
+                w.dir = dx >= 0 ? 1 : -1;
+                w.x += w.dir * spd * dt;
+                w.walkPhase += dt * 11;
+              }
+            } else if (w.state === "repairing") {
+              w.timer -= dt;
+              if (w.timer <= 0) {
+                const idx = damagedSlots.findIndex((s) => s.key === w.holeKey);
+                if (idx >= 0) damagedSlots.splice(idx, 1);
+                w.holeKey = null;
+                w.state = "toQuarry";
+                w.bubble = null;
+                if (Math.random() < 0.2) {
+                  w.state = "injured"; w.bubble = "💀";
+                  w.fall = w.climb || 30; w.x = layout.pyramidBaseX - 250;
+                  spawnFloatingText("낙상 사고!", "동료가 구하러 갑니다", w.x, w.y - 80, "#fca5a5", true);
+                }
+              }
+            } else if (w.state === "injured") {
+              w.bubble = "💀";
+            } else if (w.state === "rescue") {
+              continue;
+            } else if (w.state === "sick") {
+              w.bubble = "🤧";
+              if (Math.abs(layout.campX - w.x) > 8) { w.dir = Math.sign(layout.campX - w.x); w.x += w.dir * spd * 0.7 * dt; w.walkPhase += dt * 7; }
+              else if ((w.timer -= dt) <= 0) { w.state = "toQuarry"; w.bubble = null; }
+            } else if (w.state === "napping") {
+              w.bubble = "💤";
+              if ((w.nap = (w.nap || 0) + dt) > 8) { w.nap = 0; w.state = "toQuarry"; w.bubble = "😠"; }
+            } else if (w.state === "toNap") {
+              const tx = layout.campX + 20;
+              const dx = tx - w.x;
+              if (Math.abs(dx) < 8) {
+                w.state = "napping";
+                w.bubble = "💤";
+              } else {
+                w.dir = dx >= 0 ? 1 : -1;
+                w.x += w.dir * spd * 0.65 * dt;
+                w.walkPhase += dt * 7;
+              }
+            } else if (w.state === "toEat") {
+              const dx = layout.campX - w.x;
+              if (Math.abs(dx) < 8) {
+                w.state = "eating";
+                w.timer = 2.2;
+                w.bubble = "🍺";
+              } else {
+                w.dir = dx >= 0 ? 1 : -1;
+                w.x += w.dir * spd * dt;
+                w.walkPhase += dt * 9;
+              }
+            } else if (w.state === "eating") {
+              w.timer -= dt;
+              if (w.timer <= 0) {
+                w.state = "toQuarry";
+                w.bubble = null;
+              }
+            } else if (w.state === "toToilet") {
+              const dx = layout.toiletX - w.x;
+              if (Math.abs(dx) < 8) {
+                w.state = "toilet";
+                w.timer = 2.0;
+                w.bubble = "🧻";
+              } else {
+                w.dir = dx >= 0 ? 1 : -1;
+                w.x += w.dir * spd * 1.15 * dt;
+                w.walkPhase += dt * 12;
+              }
+            } else if (w.state === "toilet") {
+              w.timer -= dt;
+              if (w.timer <= 0) {
+                w.state = "toQuarry";
+                w.bubble = null;
+              }
+            } else if (w.state === "toPray") {
+              const tx = layout.sphinxX - 170;
+              const dx = tx - w.x;
+              if (Math.abs(dx) < 8) {
+                w.state = "praying";
+                w.timer = 2.2;
+                w.dir = 1;
+                w.bubble = "🙏";
+              } else {
+                w.dir = dx >= 0 ? 1 : -1;
+                w.x += w.dir * spd * 0.85 * dt;
+                w.walkPhase += dt * 9;
+              }
+            } else if (w.state === "praying") {
+              w.timer -= dt;
+              if (w.timer <= 0) {
+                w.state = "toQuarry";
+                w.bubble = null;
+              }
+            } else if (w.state === "toQuarry") {
+              const dx = layout.quarryX + 45 - w.x;
+              if (Math.abs(dx) < 10) {
+                const need = snap.derived.stoneCostPerBrick;
+                if (engine.consumeQuarryStone(need)) {
+                  w.carrying = true;
+                  w.state = "toPyramid";
+                  w.bubble = null;
+                } else {
+                  w.mine = (w.mine || 0) + dt;
+                  w.bubble = "⛏️";
+                  if (w.mine > 1.2) { w.mine = 0; engine.state.resources.stone += need; engine.emit("WORKER_MINE"); }
+                }
+              } else {
+                w.dir = dx >= 0 ? 1 : -1;
+                w.x += w.dir * spd * dt;
+                w.walkPhase += dt * 10;
+              }
+            } else if (w.state === "toPyramid") {
+              const tx = layout.pyramidBaseX - 225;
+              const dx = tx - w.x;
+              if (Math.abs(dx) < 10) {
+                w.carrying = false;
+                launchBrick(tx, engine.placeBrickOnPyramid(Date.now()));
+                const r = Math.random();
+                if (r < 0.004 && !workers.some((o) => o.state === "napping" || o.state === "toNap")) {
+                  w.nap = 0;
+                  w.state = "toNap";
+                  w.bubble = "💤";
+                } else if (r < 0.08) {
+                  w.state = "toEat";
+                  w.bubble = "🍺";
+                } else if (r < 0.12) {
+                  w.state = "toToilet";
+                  w.bubble = "🧻";
+                } else if (snap.pyramid.currentFloor >= 25 && r < 0.14) {
+                  w.state = "toPray";
+                  w.bubble = "🙏";
+                } else {
+                  w.state = "toQuarry";
+                }
+              } else {
+                w.dir = dx >= 0 ? 1 : -1;
+                w.x += w.dir * spd * dt;
+                w.walkPhase += dt * 9;
+              }
+            }
+          }
+        }
+
+        function renderLandscape(now, snap) {
+          const floor = snap.pyramid.currentFloor;
+          const worldW = layout.worldWidth;
+          const height = viewH;
+          const gY = layout.groundY;
+
+          // 고도별 5단계 배경 (사막 → 노을/새 → 구름바다/비행기 → 성층권/여객기 → 우주/달/토성)
+          const keys = [
+            ["#2f6fc4", "#8fc6ee", "#ffe3ae"], ["#241a52", "#c2507a", "#ffc85c"], ["#1b4f8f", "#63b0e6", "#e9f6ff"],
+            ["#0d1b45", "#4a3f8f", "#e0789a"], ["#050a1f", "#12265c", "#2f8f9d"], ["#010107", "#140a33", "#5b2a86"]];
+          const pos = clamp((floor - 1) / 20, 0, 4.999), ki = Math.floor(pos), kt = pos - ki;
+          const mix = (a, b) => "#" + [1, 3, 5].map((i) => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), kt)).toString(16).padStart(2, "0")).join("");
+          const sky = ctx.createLinearGradient(0, 0, 0, gY);
+          [0, 0.6, 1].forEach((s, i) => sky.addColorStop(s, mix(keys[ki][i], keys[ki + 1][i])));
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, worldW, gY);
+
+          // 별무리 (61층+)
+          if (floor >= 61) {
+            ctx.save();
+            for (const st of stars) {
+              const alpha = 0.4 + 0.6 * Math.abs(Math.sin(now * 0.002 + st.phase));
+              ctx.fillStyle = `rgba(255, 250, 224, ${alpha})`;
+              ctx.beginPath();
+              ctx.arc(st.xRatio * worldW, st.yRatio * height, st.radius, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          // 태양 / 달 / 토성
+          if (floor <= 40) {
+            const sunY = gY - 150;
+            ctx.save();
+            const glow = ctx.createRadialGradient(layout.pyramidBaseX, sunY, 40, layout.pyramidBaseX, sunY, 300);
+            glow.addColorStop(0, "rgba(255, 220, 130, 0.75)");
+            glow.addColorStop(1, "rgba(255, 150, 90, 0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(layout.pyramidBaseX - 300, sunY - 300, 600, 600);
+            ctx.fillStyle = floor <= 20 ? "#fff3b0" : "#ffd166";
+            ctx.beginPath();
+            ctx.arc(layout.pyramidBaseX, sunY, 105, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (floor >= 81) {
+            // 거대한 달
+            ctx.save();
+            ctx.fillStyle = "#e2e8f0";
+            ctx.beginPath();
+            ctx.arc(worldW * 0.25, 105, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#cbd5e1";
+            ctx.beginPath();
+            ctx.arc(worldW * 0.25 - 12, 95, 8, 0, Math.PI * 2);
+            ctx.arc(worldW * 0.25 + 14, 118, 11, 0, Math.PI * 2);
+            ctx.fill();
+            // 고리 달린 토성
+            const px = worldW * 0.78;
+            const py = 95;
+            ctx.strokeStyle = "rgba(245, 210, 140, 0.7)";
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.ellipse(px, py, 56, 12, -0.25, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = "#e5c17d";
+            ctx.beginPath();
+            ctx.arc(px, py, 26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 구름/비행기 (41~80층)
+          if (floor >= 41 && floor <= 80) {
+            const planeX = ((now * 0.05) % (worldW + 180)) - 90;
+            const planeY = floor <= 60 ? 85 : 105;
+            ctx.save();
+            ctx.strokeStyle = "rgba(255,255,255,0.65)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(planeX - 90, planeY + 2);
+            ctx.lineTo(planeX - 10, planeY + 2);
+            ctx.stroke();
+            ctx.font = "22px sans-serif";
+            ctx.fillText("✈️", planeX, planeY + 8);
+            ctx.restore();
+          }
+
+          // 원경 모래 언덕
+          drawDistantPyramid(ctx, worldW * 0.45, gY - 8, 95, "rgba(218, 178, 118, 0.65)", "rgba(170, 128, 72, 0.65)");
+          drawDune(ctx, worldW, height, gY - 12, 18, 0.9, 0.2, "#c4655a");
+          drawDune(ctx, worldW, height, gY + 6, 10, 1.3, 1.8, "#a84e4a");
+
+          // 땅 바닥
+          ctx.fillStyle = "#7d3b3f";
+          ctx.fillRect(0, gY, worldW, height - gY);
+          ctx.fillStyle = "rgba(255, 232, 184, 0.35)";
+          ctx.fillRect(0, gY, worldW, 3);
+        }
+
+        function renderProps(now) {
+          const gY = layout.groundY;
+          // 채석장 (입체 암벽 + 쌓아둔 석재)
+          ctx.save();
+          ctx.fillStyle = "#7a5c3a";
+          ctx.beginPath();
+          ctx.moveTo(layout.quarryX - 108, gY);
+          ctx.lineTo(layout.quarryX - 64, gY - 98);
+          ctx.lineTo(layout.quarryX + 20, gY - 108);
+          ctx.lineTo(layout.quarryX + 82, gY - 46);
+          ctx.lineTo(layout.quarryX + 104, gY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#9c784c";
+          ctx.beginPath();
+          ctx.moveTo(layout.quarryX - 64, gY - 98);
+          ctx.lineTo(layout.quarryX + 20, gY - 108);
+          ctx.lineTo(layout.quarryX + 12, gY - 38);
+          ctx.lineTo(layout.quarryX - 42, gY - 32);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#4e3418";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          // 채석장 표지판
+          ctx.fillStyle = "#5c3d1e";
+          ctx.fillRect(layout.quarryX + 54, gY - 42, 4, 42);
+          ctx.fillStyle = "#d4a017";
+          ctx.fillRect(layout.quarryX + 38, gY - 48, 36, 16);
+          ctx.fillStyle = "#2c1805";
+          ctx.font = "bold 9px 'Noto Sans KR', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("채석장", layout.quarryX + 56, gY - 37);
+          drawBrick(ctx, layout.quarryX - 24, gY - 18, 30, 18, 1, false, false, false);
+          drawBrick(ctx, layout.quarryX + 8, gY - 18, 30, 18, 2, false, false, false);
+          drawBrick(ctx, layout.quarryX - 8, gY - 36, 30, 18, 3, false, false, false);
+          ctx.restore();
+
+          // 모닥불 식당 천막 (줄무늬 천막 + 식탁 + 모닥불)
+          ctx.save();
+          ctx.fillStyle = "#b45309";
+          ctx.beginPath();
+          ctx.moveTo(layout.campX - 46, gY - 28);
+          ctx.lineTo(layout.campX, gY - 62);
+          ctx.lineTo(layout.campX + 46, gY - 28);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#fde68a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(layout.campX - 22, gY - 28);
+          ctx.lineTo(layout.campX, gY - 62);
+          ctx.lineTo(layout.campX + 22, gY - 28);
+          ctx.stroke();
+          ctx.strokeStyle = "#5c3412";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(layout.campX - 36, gY - 28);
+          ctx.lineTo(layout.campX - 36, gY);
+          ctx.moveTo(layout.campX + 36, gY - 28);
+          ctx.lineTo(layout.campX + 36, gY);
+          ctx.stroke();
+          ctx.font = "20px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("🔥", layout.campX, gY - 4);
+          ctx.font = "13px sans-serif";
+          ctx.fillText("🍺", layout.campX + 24, gY - 10);
+          ctx.restore();
+
+          // 간이 화장실
+          ctx.save();
+          ctx.fillStyle = "#92623a";
+          ctx.fillRect(layout.toiletX - 18, gY - 48, 36, 48);
+          ctx.fillStyle = "#7c4d28";
+          ctx.fillRect(layout.toiletX - 21, gY - 52, 42, 6);
+          ctx.strokeStyle = "#4a2c10";
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(layout.toiletX - 18, gY - 48, 36, 48);
+          ctx.font = "15px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("🧻", layout.toiletX, gY - 24);
+          ctx.restore();
+        }
+
+        function renderSphinx(floor) {
+          const x = layout.sphinxX, g = layout.groundY, gold = floor >= 75;
+          const grad = (y0, y1, a, b) => { const q = ctx.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+          const shape = (d, fill, line = 2) => { const q = new Path2D(d); ctx.fillStyle = fill; ctx.fill(q); if (line) { ctx.strokeStyle = "#4a2618"; ctx.lineWidth = line; ctx.stroke(q); } return q; };
+          const stone = grad(-150, 0, "#ffd995", "#a8623a");
+          ctx.save();
+          const dig = clamp(0.12 + (0.88 * (floor - 1)) / 59, 0.12, 1);
+          ctx.beginPath(); ctx.rect(x - 180, g - 220, 360, 220); ctx.clip();
+          ctx.translate(x, g + (1 - dig) * 172);
+          ctx.lineJoin = ctx.lineCap = "round";
+          shape("M-145 0H125V-12H-145Z", "#8a4f36"); shape("M-134 -12H114V-24H-134Z", "#b87348");
+          shape("M-120 -36C-160 -30 -158 -90 -128 -82C-145 -70 -140 -45 -116 -48Z", stone);
+          shape("M-125 -24C-136 -80 -92 -102 -54 -90C-20 -80 -2 -92 14 -108L54 -70L48 -24Z", stone);
+          shape("M-112 -24C-118 -72 -62 -80 -48 -48C-42 -34 -30 -34 -18 -36V-24Z", grad(-70, -24, "#efb872", "#9c5732"));
+          shape("M10 -48H98C116 -48 122 -36 120 -24H10Z", grad(-48, -24, "#ffdfa0", "#bd7a46"));
+          shape("M96 -24V-36M107 -24V-37", stone);
+          const hood = "M-4 -82C-8 -150 6 -176 40 -176C74 -176 88 -150 86 -84L62 -68L58 -110H22L18 -68Z";
+          const h = shape(hood, gold ? grad(-176, -70, "#fff0a0", "#d99a12") : grad(-176, -70, "#3f86c9", "#173c74"));
+          ctx.save(); ctx.clip(h); ctx.strokeStyle = gold ? "#9a5b08" : "#ffd45c"; ctx.lineWidth = 4;
+          for (let y = -164; y < -60; y += 11) { ctx.beginPath(); ctx.moveTo(-12, y + 8); ctx.quadraticCurveTo(40, y - 10, 92, y + 8); ctx.stroke(); }
+          ctx.restore(); ctx.strokeStyle = "#4a2618"; ctx.lineWidth = 2; ctx.stroke(h);
+          shape("M19 -142C30 -154 50 -154 61 -142C64 -112 57 -90 40 -84C23 -90 16 -112 19 -142Z", grad(-150, -84, "#ffe0a8", "#cd8a54"));
+          shape("M18 -143Q40 -160 62 -143L61 -150Q40 -168 19 -150Z", "#ffc53d", 1.5);
+          shape("M40 -156C32 -168 36 -178 40 -180C46 -176 48 -168 40 -156Z", "#ffd45c", 1.5);
+          for (const ex of [30, 50]) {
+            shape(`M${ex - 7} -124Q${ex} -131 ${ex + 7} -124Q${ex} -119 ${ex - 7} -124Z`, "#fff8e8", 1.6);
+            ctx.fillStyle = gold ? "#19d3c5" : "#2b1608"; ctx.beginPath(); ctx.arc(ex, -124.5, 2.6, 0, 7); ctx.fill();
+            shape(`M${ex - 8} -133Q${ex} -138 ${ex + 8} -133`, "transparent", 2.4);
+          }
+          shape("M40 -125L36 -108Q40 -105 44 -108", "transparent", 1.6);
+          shape("M31 -99Q36 -103 40 -100Q44 -103 49 -99Q40 -92 31 -99Z", "#b9603f", 1.2);
+          shape("M34 -85H46L44 -60Q40 -56 36 -60Z", gold ? "#ffd45c" : "#23558f");
+          shape("M-2 -74Q40 -42 86 -76L80 -60Q42 -32 6 -58Z", "#ffc53d");
+          shape("M9 -64Q42 -44 76 -66", "transparent", 3);
+          ctx.restore();
+          if (dig < 1) {
+            ctx.fillStyle = "#b9764a";
+            ctx.beginPath(); ctx.ellipse(x, g, 165, 8 + (1 - dig) * 22, 0, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = "#fff"; ctx.font = "14px Jua, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(`⛏ 발굴 ${Math.round(dig * 100)}%`, x, g + 24);
+          }
+        }
+
+        const flying = [];
+        let shake = 0;
+        let floorFlash = 0;
+
+        // 지금 쌓는 중인 맨 윗줄의 위치
+        function workRow(floor) {
+          const layers = Math.ceil(((Math.min(100, floor) - 1) / 99) * 22);
+          const w = 440 * (1 - layers / 26);
+          return { x: layout.pyramidBaseX - w / 2, y: layout.groundY - (layers + 1) * 12, w };
+        }
+
+        function launchBrick(fromX, res) {
+          const p = engine.getSnapshot().pyramid;
+          const slot = res.floorCompleted ? 8 : Math.floor(((p.blocksPlacedInFloor - 1) / p.blocksPerFloor) * 9);
+          const row = workRow(res.completedFloor);
+          flying.push({ x0: fromX, y0: layout.groundY - 42, x1: row.x + (slot + 0.5) * row.w / 9, y1: row.y + 6, slot, t: 0, done: res.floorCompleted, floor: res.completedFloor });
+        }
+
+        function updateBuildFx(dt) {
+          shake = Math.max(0, shake - dt * 20);
+          floorFlash = Math.max(0, floorFlash - dt * 1.6);
+          for (let i = flying.length - 1; i >= 0; i--) {
+            const f = flying[i];
+            f.t += dt / 0.55;
+            if (f.t < 1) continue;
+            flying.splice(i, 1);
+            playSfx("brick");
+            spawnStoneChips(f.x1, f.y1, 10, "#e7c384");
+            shake = Math.max(shake, 2.5);
+            if (f.done && Math.random() < 0.25) strike();
+            if (f.done) {
+              shake = 9;
+              floorFlash = 1;
+              playSfx("bonus");
+              spawnFirework(f.x1 - 60, f.y1 - 40);
+              spawnFirework(f.x1 + 60, f.y1 - 60);
+              spawnFloatingText(`${f.floor}층 완성!`, null, layout.pyramidBaseX, f.y1 - 30, "#fde68a", true);
+            }
+          }
+        }
+
+        function renderBuildFx(snap) {
+          const floor = snap.pyramid.currentFloor;
+          if (floor < 100) {
+            const row = workRow(floor);
+            const bw = row.w / 9;
+            const filled = Math.floor((snap.pyramid.blocksPlacedInFloor / snap.pyramid.blocksPerFloor) * 9);
+            for (let s = 0; s < 9; s++) {
+              const inAir = flying.some((f) => !f.done && f.slot === s);
+              if (s < filled && !inAir) {
+                drawBrick(ctx, row.x + s * bw, row.y, bw, 12, s + floor * 9, false, true, false);
+              } else {
+                ctx.strokeStyle = "rgba(92, 61, 30, 0.45)";
+                ctx.setLineDash([3, 3]);
+                ctx.strokeRect(row.x + s * bw, row.y, bw, 12);
+                ctx.setLineDash([]);
+              }
+            }
+          }
+          for (const f of flying) {
+            ctx.save();
+            ctx.translate(lerp(f.x0, f.x1, f.t), lerp(f.y0, f.y1, f.t) - Math.sin(f.t * Math.PI) * 70);
+            ctx.rotate(f.t * Math.PI * 2);
+            drawBrick(ctx, -9, -6, 18, 12, f.slot, false, false, false);
+            ctx.restore();
+          }
+          if (floorFlash > 0) {
+            const row = workRow(floor);
+            ctx.fillStyle = `rgba(255, 232, 130, ${floorFlash * 0.55})`;
+            ctx.beginPath();
+            ctx.moveTo(layout.pyramidBaseX, row.y - 20);
+            ctx.lineTo(layout.pyramidBaseX - 150, layout.groundY);
+            ctx.lineTo(layout.pyramidBaseX + 150, layout.groundY);
+            ctx.fill();
+          }
+        }
+
+        let bolt = null, golden = 40, piles = [], wasSand = false, capDrop = 400;
+
+        function strike() {
+          lightningFlash = 1;
+          let x = layout.pyramidBaseX + (Math.random() - 0.5) * 240, y = 0;
+          const victims = workers.filter((w) => w.state === "toQuarry" || w.state === "toPyramid");
+          const v = victims[Math.floor(Math.random() * victims.length)];
+          if (v && Math.random() < 0.6) {
+            x = v.x; v.state = "injured"; v.carrying = false; v.holeKey = null; v.bubble = "💀";
+            spawnFloatingText("번개 맞았다!", "동료가 구하러 갑니다", v.x, v.y - 70, "#fca5a5", true);
+          }
+          bolt = [[x, y]];
+          while (y < layout.groundY - 20) { y += 30; bolt.push([x + (Math.random() - 0.5) * 36, Math.min(y, layout.groundY)]); }
+          shake = 8;
+          playSfx("whip");
+          if (engine.state.pyramid.blocksPlacedInFloor > 0 && Math.random() < 0.35) {
+            engine.collapseBricks(2);
+            damagedSlots.push({ key: `bolt-${Date.now()}` });
+            spawnFloatingText("벽돌이 무너졌다!", null, layout.pyramidBaseX, layout.groundY - 110, "#fca5a5", true);
+          }
+        }
+
+        function updateGimmicks(dt) {
+          if (engine.state.pyramid.currentFloor >= 100) { stormTimer = sandstormTimer = 0; damagedSlots.length = 0; return; }
+          if (boss || dark) return;
+          if ((talkWait -= dt) <= 0) { talkWait = 20 + Math.random() * 15; makeWish(); }
+          golden -= dt;
+          if (golden <= 0) { golden = 45; engine.spawnGoldenStone(); }
+          if (stormTimer > 0 && Math.random() < dt * 0.3) strike();
+          if (stormTimer <= 0 && sandstormTimer <= 0 && Math.random() < dt * 0.004) stormTimer = 10;
+          for (const w of workers) {
+            if (stormTimer > 0 && (w.state === "toQuarry" || w.state === "toPyramid") && Math.random() < dt * 0.02) {
+              w.state = "sick"; w.carrying = false; w.timer = 4;
+              spawnFloatingText("에취! 감기", null, w.x, w.y - 60, "#bae6fd");
+            }
+          }
+          const hurt = workers.find((w) => w.state === "injured");
+          if (!hurt) { workers.forEach((w) => { if (w.state === "rescue") { w.state = "toQuarry"; w.bubble = null; } }); return; }
+          let medic = workers.find((w) => w.state === "rescue");
+          if (!medic) {
+            medic = workers.find((w) => w.state === "toQuarry" && !w.carrying) || workers.find((w) => w !== hurt && w.state !== "injured");
+            if (!medic) { hurt.timer = (hurt.timer || 0) + dt; if (hurt.timer > 6) { hurt.timer = 0; hurt.state = "toQuarry"; hurt.bubble = null; } return; }
+            medic.state = "rescue"; medic.carrying = false; medic.holeKey = null; medic.heal = 2;
+          }
+          const dx = hurt.x - 22 - medic.x;
+          if (Math.abs(dx) > 6) { medic.dir = Math.sign(dx); medic.x += medic.dir * Math.min(Math.abs(dx), 190 * dt); medic.walkPhase += dt * 12; medic.bubble = "➕"; }
+          else {
+            medic.dir = 1; medic.bubble = "💚"; medic.heal -= dt;
+            if (medic.heal <= 0) {
+              hurt.state = medic.state = "toQuarry"; hurt.bubble = medic.bubble = null;
+              spawnFloatingText("치료 완료!", null, hurt.x, hurt.y - 50, "#86efac");
+            }
+          }
+        }
+
+        let cheer = 0, thieves = [], thiefWait = 35, swarm = null, swarmWait = 110;
+        const say = (a, b, x, y, c) => spawnFloatingText(a, b, x, y, c, true);
+
+        function spawnThief() {
+          if (thieves.length) return;
+          const n = 1 + Math.floor(Math.random() * Math.min(4, 2 + engine.state.pyramid.currentFloor / 30));
+          for (let i = 0; i < n; i++) {
+            const side = i % 2 ? -1 : 1;
+            thieves.push({ x: layout.pyramidBaseX + side * (400 + i * 70), side, hp: 2 + (Math.random() < 0.25 ? 2 : 0), loot: 0, flee: false, hit: 0 });
+          }
+          focusCamera("pyramid");
+          say(`🚨 도굴꾼 ${n}명 출현!`, "눌러서 잡으세요", layout.pyramidBaseX, layout.groundY - 190, "#fca5a5");
+        }
+        function spawnSwarm() {
+          if (swarm) return;
+          swarm = { left: 12, time: 15 };
+          say("🦗 메뚜기떼 습격!", "화면을 연타해 쫓으세요", cameraPanX + viewW / 2, 90, "#bef264");
+        }
+
+        function updateRaiders(dt) {
+          if (engine.state.pyramid.currentFloor >= 100) { thieves = []; swarm = null; return; }
+          if (!boss && !dark && !thieves.length && (thiefWait -= dt) <= 0) { thiefWait = 30 + Math.random() * 20; spawnThief(); }
+          if (!boss && !dark && (swarmWait -= dt) <= 0) { swarmWait = 120 + Math.random() * 60; spawnSwarm(); }
+          for (const th of thieves) {
+            th.hit = Math.max(0, th.hit - dt);
+            th.x += th.side * (th.flee ? 120 : -62) * dt;
+            if (!th.flee && (th.x - layout.pyramidBaseX) * th.side <= 150) {
+              th.flee = true;
+              th.loot = Math.floor(engine.state.resources.gold * 0.08);
+              engine.state.resources.gold -= th.loot; engine.emit("THEFT");
+              say(`-${formatCompact(th.loot)}G`, "도망간다!", th.x, layout.groundY - 90, "#fca5a5");
+            }
+          }
+          thieves = thieves.filter((th) => Math.abs(th.x - layout.pyramidBaseX) < 700);
+          if (swarm && (swarm.time -= dt) <= 0) {
+            const eaten = Math.floor(engine.state.resources.stone / 2);
+            engine.state.resources.stone -= eaten; engine.emit("LOCUST");
+            say("메뚜기떼가 지나갔다", `석재 ${formatCompact(eaten)}개 손실`, cameraPanX + viewW / 2, 110, "#fca5a5");
+            swarm = null;
+          }
+        }
+
+        function tapRaiders(x, y) {
+          const th = thieves.find((o) => Math.abs(x - o.x) < 34 && y > layout.groundY - 80 && y < layout.groundY + 20);
+          if (th) {
+            th.hit = 0.15; th.x += th.side * 12; shake = 4; playSfx("whip");
+            spawnStoneChips(x, y, 8, "#fde68a");
+            if (--th.hp <= 0) {
+              const gain = th.loot * 2 + getFloorRewardGold(engine.state.pyramid.currentFloor);
+              engine.state.resources.gold += gain; engine.emit("CAUGHT");
+              say("체포!", `+${formatCompact(gain)}G`, th.x, layout.groundY - 90, "#fde68a");
+              spawnFirework(th.x, layout.groundY - 100); playSfx("bonus");
+              thieves = thieves.filter((o) => o !== th);
+            }
+            return true;
+          }
+          if (swarm) {
+            swarm.left -= 1; shake = 3; playSfx("mine");
+            spawnStoneChips(x, y, 8, "#84cc16");
+            if (swarm.left <= 0) {
+              const gain = getFloorRewardGold(engine.state.pyramid.currentFloor) * 3;
+              engine.state.resources.gold += gain; engine.emit("SWARM_CLEAR");
+              say("메뚜기 퇴치!", `+${formatCompact(gain)}G`, x, y - 30, "#bef264"); playSfx("bonus");
+              swarm = null;
+            }
+            return true;
+          }
+          return false;
+        }
+
+        function renderRaiders(now) {
+          ctx.textAlign = "center";
+          for (const th of thieves) {
+            const off = th.x < cameraPanX ? -1 : th.x > cameraPanX + viewW ? 1 : 0;
+            if (off) {
+              ctx.font = "16px Jua, sans-serif"; ctx.fillStyle = "#fff";
+              ctx.fillText(off < 0 ? "◀🚨" : "🚨▶", cameraPanX + (off < 0 ? 28 : viewW - 28), layout.groundY - 100);
+            }
+          }
+          for (const th of thieves) {
+            const y = layout.groundY - Math.abs(Math.sin(now * 0.012 + th.x * 0.05)) * 5, x = th.x;
+            ctx.fillStyle = th.hit ? "#fff" : "#1f1630";
+            ctx.beginPath(); ctx.moveTo(x - 12, y); ctx.lineTo(x - 8, y - 32); ctx.quadraticCurveTo(x, y - 44, x + 8, y - 32); ctx.lineTo(x + 12, y); ctx.fill();
+            ctx.fillStyle = "#ff4d4d"; ctx.fillRect(x - 5, y - 30, 3, 3); ctx.fillRect(x + 2, y - 30, 3, 3);
+            ctx.font = "20px sans-serif";
+            if (th.flee) ctx.fillText("💰", x + th.side * 16, y - 8);
+            ctx.font = "13px sans-serif"; ctx.fillText("❤️".repeat(th.hp), x, y - 48);
+          }
+          if (swarm) {
+            ctx.font = "22px sans-serif";
+            for (let i = 0; i < swarm.left * 4; i++) {
+              const x = cameraPanX + seededRand(i + 3) * viewW + Math.sin(now * 0.004 + i) * 40;
+              const y = 50 + seededRand(i * 7 + 1) * (layout.groundY - 70) + Math.cos(now * 0.006 + i * 2) * 25;
+              ctx.fillText("🦗", x, y);
+            }
+            ctx.font = "20px Jua, sans-serif"; ctx.fillStyle = "#fff";
+            ctx.fillText(`연타! ${swarm.left}번 남음`, cameraPanX + viewW / 2, 46);
+          }
+        }
+
+        let boss = null, bossDone = null, dark = null, darkWait = 160, mummy = null, mummyWait = 75;
+        const light = { x: 0, y: 0 };
+        const reward = (k) => { const g = getFloorRewardGold(engine.state.pyramid.currentFloor) * k; engine.state.resources.gold += g; engine.emit("EVENT"); return formatCompact(g); };
+
+        function spawnBoss() {
+          if (boss || dark) return;
+          stormTimer = sandstormTimer = lightningFlash = 0; wasSand = false; mummy = null; camelCaravan = null;
+          boss = { p: 0, t: 0, speed: 0, mark: 0, done: 0 }; thieves = []; swarm = null;
+          focusCamera("pyramid");
+          say("🧱 거대 석재 등장!", "한 번만 눌러 막대를 가운데에!", layout.pyramidBaseX - 260, 190, "#fde68a");
+        }
+        function spawnDark() {
+          if (boss || dark) return;
+          thieves = []; swarm = null;
+          dark = { time: 15, foes: [0, 1, 2].map((i) => ({ x: cameraPanX + viewW * (0.14 + i * 0.32 + Math.random() * 0.08), y: layout.groundY - 20 })) };
+          light.x = layout.pyramidBaseX; light.y = layout.groundY - 120;
+          say("🌑 일식!", "횃불로 숨은 도굴꾼 3명을 찾으세요", layout.pyramidBaseX, 100, "#fde68a");
+        }
+        function spawnMummy() {
+          if (mummy) return;
+          mummy = { x: layout.sphinxX - 80, y: layout.groundY, dir: -1, held: false, time: 20 };
+          focusCamera("east");
+          say("🧟 미라가 깨어났다!", "끌어다 관에 넣으세요", mummy.x, layout.groundY - 120, "#d9f99d");
+        }
+        const coffinX = () => layout.pyramidBaseX + 265;
+
+        function updateEvents(dt) {
+          window.bossOn = !!boss;
+          const floor = engine.state.pyramid.currentFloor, tens = Math.floor(floor / 10);
+          if (bossDone === null) bossDone = tens;
+          if (tens > bossDone && floor < 100 && !dark) { bossDone = tens; spawnBoss(); }
+          if (floor >= 10 && floor < 100 && !boss && (darkWait -= dt) <= 0) { darkWait = 180; spawnDark(); }
+          if (floor >= 5 && floor < 60 && !boss && !dark && (mummyWait -= dt) <= 0) { mummyWait = 90; spawnMummy(); }
+          if (boss) {
+            targetPanX = clamp(layout.pyramidBaseX - 620 + boss.p * 370 + 40 - viewW / 2, 0, Math.max(0, layout.worldWidth - viewW));
+            if (!boss.speed) {
+              boss.t += dt;
+              boss.mark = Math.abs(((boss.t * 1.4) % 2) - 1);
+              if (boss.t > 8) boss.speed = 0.05;
+            }
+            if (boss.done) {
+              boss.done += dt;
+              if (boss.done > 1.8) {
+                shake = 16; floorFlash = 1; playSfx("bonus");
+                for (let i = -2; i <= 2; i++) spawnFirework(layout.pyramidBaseX + i * 70, 90 + Math.abs(i) * 25);
+                say("쿵!! 거대 석재 안착", `+${reward(5)}G`, layout.pyramidBaseX, 130, "#fde68a");
+                boss = null;
+              }
+            } else if ((boss.p += dt * boss.speed) >= 1) boss.done = 0.001;
+          }
+          if (dark && ((dark.time -= dt) <= 0 || !dark.foes.length)) {
+            if (dark.foes.length) {
+              engine.state.resources.gold -= Math.floor(engine.state.resources.gold * 0.05 * dark.foes.length); engine.emit("EVENT");
+              say("도굴꾼이 달아났다", "골드 손실", layout.pyramidBaseX, 130, "#fca5a5");
+            } else say("어둠 속 도굴꾼 소탕!", `+${reward(4)}G`, layout.pyramidBaseX, 130, "#fde68a");
+            dark = null;
+          }
+          if (mummy && mummy.held) {
+            const edge = light.x - cameraPanX < 50 ? -1 : light.x - cameraPanX > viewW - 50 ? 1 : 0;
+            if (edge) {
+              const old = cameraPanX;
+              cameraPanX = targetPanX = clamp(cameraPanX + edge * 260 * dt, 0, Math.max(0, layout.worldWidth - viewW));
+              light.x += cameraPanX - old; mummy.x = light.x;
+            }
+          }
+          if (mummy && !mummy.held) {
+            mummy.time -= dt;
+            mummy.x += mummy.dir * 55 * dt;
+            if (mummy.x < layout.toiletX) mummy.dir = 1;
+            if (mummy.x > layout.sphinxX) mummy.dir = -1;
+            for (const w of workers) if ((w.state === "toQuarry" || w.state === "toPyramid") && Math.abs(w.x - mummy.x) < 70) { w.x += Math.sign(w.x - mummy.x || 1) * 190 * dt; w.bubble = "😱"; w.scared = true; }
+              else if (w.scared) { w.scared = false; w.bubble = null; }
+            if (mummy.time <= 0) { say("미라가 모래 속으로 사라졌다", null, mummy.x, layout.groundY - 90, "#e5e7eb"); mummy = null; }
+          }
+        }
+
+        function tapEvents(x, y) {
+          if (dark) {
+            const i = dark.foes.findIndex((f) => Math.abs(x - f.x) < 34 && Math.abs(y - f.y) < 45);
+            if (i >= 0) { spawnStoneChips(x, y, 10, "#fde68a"); spawnFloatingText("잡았다!", null, x, y - 40, "#fde68a"); dark.foes.splice(i, 1); playSfx("whip"); }
+            return true;
+          }
+          if (boss) {
+            if (!boss.speed) {
+              const d = Math.abs(boss.mark - 0.5);
+              const [speed, text, color] = d < 0.06 ? [0.28, "★ 대성공! 전력 질주!", "#fde68a"] : d < 0.2 ? [0.13, "성공! 영차영차", "#86efac"] : [0.05, "실패... 천천히 끕니다", "#cbd5e1"];
+              boss.speed = speed; shake = speed > 0.2 ? 10 : 4;
+              playSfx(d < 0.2 ? "bonus" : "mine");
+              say(text, null, layout.pyramidBaseX - 260, 190, color);
+            }
+            return true;
+          }
+          return false;
+        }
+
+        function renderEvents(now) {
+          const gY = layout.groundY;
+          ctx.textAlign = "center";
+          if (boss) {
+            const f = boss.done ? Math.min(1, boss.done / 1.8) : 0;
+            const sx = layout.pyramidBaseX - 620 + boss.p * 370;
+            const top = workRow(engine.state.pyramid.currentFloor).y;
+            const x = lerp(sx, layout.pyramidBaseX, f), y = lerp(gY - 80, top - 80, f) - Math.sin(f * Math.PI) * 120;
+            if (!f) {
+              ctx.strokeStyle = "#f3d9a0"; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.moveTo(x + 55, y + 45); ctx.lineTo(x + 190, gY - 20); ctx.stroke();
+            }
+            drawBrick(ctx, x - 60, y, 120, 80, 5, false, true, false);
+            if (!f) {
+              const mid = cameraPanX + viewW / 2, fit = Math.min(1, (viewW - 20) / 376);
+              ctx.save(); ctx.translate(mid, 60); ctx.scale(fit, fit); ctx.translate(-mid, -60);
+              const bx = mid - 180, by = 60;
+              ctx.fillStyle = "#1c1236"; ctx.fillRect(bx - 8, by - 8, 376, 42);
+              ctx.fillStyle = "#64748b"; ctx.fillRect(bx, by, 360, 26);
+              ctx.fillStyle = "#22c55e"; ctx.fillRect(bx + 108, by, 144, 26);
+              ctx.fillStyle = "#fbbf24"; ctx.fillRect(bx + 158, by, 44, 26);
+              ctx.fillStyle = "#fff"; ctx.fillRect(bx + boss.mark * 360 - 4, by - 7, 8, 40);
+              ctx.font = "15px Jua, sans-serif";
+              ctx.fillText(boss.speed ? "영차! 끄는 중..." : "화면을 눌러 막대 멈추기 (한 번!)", bx + 180, by + 56);
+              ctx.restore();
+              ctx.fillStyle = "#0008"; ctx.fillRect(x - 100, y - 30, 200, 12);
+              ctx.fillStyle = "#4ade80"; ctx.fillRect(x - 100, y - 30, boss.p * 200, 12);
+            }
+          }
+          if (mummy) {
+            const c = coffinX();
+            ctx.fillStyle = "#d4a017"; ctx.beginPath(); ctx.roundRect(c - 20, gY - 66, 40, 66, 16); ctx.fill();
+            ctx.fillStyle = "#1d4e89"; ctx.fillRect(c - 12, gY - 50, 24, 6); ctx.fillRect(c - 12, gY - 34, 24, 6);
+            ctx.fillStyle = "#fff"; ctx.font = "13px Jua, sans-serif"; ctx.fillText("⬇ 관", c, gY - 74);
+            const x = mummy.x, y = mummy.y + (mummy.held ? 0 : -Math.abs(Math.sin(now * 0.008)) * 4);
+            ctx.fillStyle = "#e8e2c8"; ctx.beginPath(); ctx.roundRect(x - 10, y - 40, 20, 40, 8); ctx.fill();
+            ctx.beginPath(); ctx.arc(x, y - 47, 10, 0, 7); ctx.fill();
+            ctx.fillRect(x, y - 33, mummy.dir * 20, 5);
+            ctx.strokeStyle = "#9a9378"; ctx.lineWidth = 1.5; ctx.beginPath();
+            for (let k = 6; k < 52; k += 8) { ctx.moveTo(x - 9, y - k); ctx.lineTo(x + 9, y - k - 4); }
+            ctx.stroke();
+            ctx.fillStyle = "#4ade80"; ctx.fillRect(x - 5, y - 50, 3, 3); ctx.fillRect(x + 3, y - 50, 3, 3);
+          }
+          if (dark) {
+            const g = ctx.createRadialGradient(light.x, light.y, 30, light.x, light.y, 130);
+            g.addColorStop(0, "rgba(3,2,12,0)"); g.addColorStop(1, "rgba(3,2,12,0.97)");
+            ctx.fillStyle = g; ctx.fillRect(0, 0, layout.worldWidth, viewH);
+            for (const f of dark.foes) {
+              const seen = Math.hypot(f.x - light.x, f.y - light.y) < 100;
+              if (seen) { ctx.fillStyle = "#000"; ctx.beginPath(); ctx.moveTo(f.x - 14, f.y + 20); ctx.lineTo(f.x, f.y - 24); ctx.lineTo(f.x + 14, f.y + 20); ctx.fill(); }
+              if (seen || Math.sin(now * 0.004 + f.x) > 0.93) { ctx.fillStyle = "#ff4d4d"; ctx.fillRect(f.x - 6, f.y - 4, 4, 3); ctx.fillRect(f.x + 3, f.y - 4, 4, 3); }
+            }
+            ctx.fillStyle = "#fff"; ctx.font = "18px Jua, sans-serif";
+            ctx.fillText(`🌑 남은 도굴꾼 ${dark.foes.length}명, ${Math.ceil(dark.time)}초`, cameraPanX + viewW / 2, 34);
+          }
+        }
+
+        function renderGimmicks(now) {
+          if (eyeGlow > 0) {
+            eyeGlow -= 0.016;
+            ctx.save(); ctx.shadowColor = "#7ff6ff"; ctx.shadowBlur = 25; ctx.fillStyle = "#e6ffff";
+            for (const ex of [30, 50]) { ctx.beginPath(); ctx.arc(layout.sphinxX + ex, layout.groundY - 124.5, 4 + Math.sin(now * 0.02), 0, 7); ctx.fill(); }
+            ctx.restore();
+          }
+          ctx.font = "26px sans-serif"; ctx.textAlign = "center";
+          damagedSlots.forEach((s) => { const q = spot(s); ctx.fillText("⚠️", q.x, layout.groundY - q.h - 42); });
+          for (const s of piles) {
+            ctx.fillStyle = "#e0a85e"; ctx.beginPath(); ctx.ellipse(s, layout.groundY + 4, 34, 22, 0, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = "#fff"; ctx.font = "13px Jua, sans-serif"; ctx.fillText("✨파기", s, layout.groundY - 24);
+          }
+          if (engine.state.buffs.goldenStone.active) {
+            const x = layout.quarryX + 60, y = layout.groundY - 70 + Math.sin(now * 0.005) * 8;
+            ctx.save(); ctx.shadowColor = "#ffe45c"; ctx.shadowBlur = 30;
+            drawBrick(ctx, x - 18, y - 12, 36, 24, 1, false, false, true);
+            ctx.restore();
+            ctx.fillStyle = "#fff"; ctx.font = "13px Jua, sans-serif"; ctx.textAlign = "center"; ctx.fillText("눌러!", x, y - 22);
+          }
+          ctx.strokeStyle = "rgba(200, 225, 255, 0.6)"; ctx.lineWidth = 1.5; ctx.beginPath();
+          for (const r of rainDrops) { ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 3, r.y + 14); }
+          ctx.stroke();
+          if (lightningFlash > 0) {
+            ctx.fillStyle = `rgba(230, 240, 255, ${lightningFlash * 0.45})`;
+            ctx.fillRect(0, 0, layout.worldWidth, viewH);
+            if (bolt) { ctx.strokeStyle = "#fff9b0"; ctx.lineWidth = 5; ctx.beginPath(); bolt.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.stroke(); }
+          }
+        }
+
+        let eyeGlow = 0, lastLine = -1, talkWait = 8;
+        const lines = [
+          "내 코? 묻지 마라.", "4500년째 같은 자세다. 허리가 아프다.", "파라오가 또 설계를 바꿨다더라.",
+          "인부들아, 맥주는 일 끝나고 마셔라.", "나일강이 넘치면 휴가다.", "고양이를 소중히 하여라.",
+          "라의 태양이 뜨겁구나. 그늘 좀 다오.", "네 발, 두 발, 세 발... 그 문제는 이제 지겹다.",
+          "도굴꾼 얼굴은 내가 다 기억한다.", "미라도 야근은 싫어한다.", "모래가 눈에 들어갔다. 깜빡일 수도 없는데.",
+          "돌 하나에 정성, 돌 둘에 허리디스크.", "오시리스께서 지켜보신다. 아마도.", "파피루스에 적어둬라. 오늘도 평화롭다고."];
+        function makeWish() {
+          let i;
+          do { i = Math.floor(Math.random() * lines.length); } while (i === lastLine);
+          lastLine = i;
+          eyeGlow = 1;
+          for (let k = floatingTexts.length - 1; k >= 0; k--) if (floatingTexts[k].sphinx) floatingTexts.splice(k, 1);
+          spawnFloatingText(`🦁 ${lines[i]}`, null, Math.min(layout.sphinxX, layout.worldWidth - 190), layout.groundY - 200, "#fde68a", true);
+          const f = floatingTexts[floatingTexts.length - 1];
+          f.sphinx = true; f.vy = -12; f.life = f.maxLife = 3;
+        }
+
+        function spot(s) {
+          if (s.u === undefined) s.u = [0.12, 0.85, 0.5, 0.3, 0.7].find((u) => !damagedSlots.some((o) => o.u === u)) ?? Math.random();
+          const layers = Math.ceil(((Math.min(100, engine.state.pyramid.currentFloor) - 1) / 99) * 22);
+          const i = Math.floor(layers * (0.15 + s.u * 0.4));
+          return { x: layout.pyramidBaseX + (s.u - 0.5) * 440 * (1 - i / 26) * 0.9, h: i * 12 };
+        }
+
+        let endAt = 0; document.body.classList.remove("ending");
+        function startEnding() {
+          endAt = performance.now();
+          document.body.classList.add("ending");
+          thieves = []; swarm = mummy = dark = boss = null;
+          cameraPanX = targetPanX = clamp(layout.pyramidBaseX - viewW / 2, 0, layout.worldWidth - viewW);
+          playSfx("bonus");
+        }
+        function endingCamera(now) {
+          if (!endAt) return;
+          const e = (now - endAt) / 1000;
+          if (e > 13) { endAt = 0; document.body.classList.remove("ending"); window.showCertificate(); return; }
+          const k = e < 6 ? 1.7 : lerp(1.7, 1, Math.min(1, (e - 6) / 1.5));
+          const half = viewH / (2 * k);
+          const fy = clamp(lerp(layout.groundY, layout.groundY - 300, Math.min(1, e / 5)), half, viewH - half);
+          ctx.translate(layout.pyramidBaseX, viewH / 2); ctx.scale(k, k); ctx.translate(-layout.pyramidBaseX, -fy);
+        }
+        const pharaoh = new Image();
+        pharaoh.src = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iMTIwMCIgdmlld0JveD0iMCAwIDQwMCA2MDAiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYXUiIHgxPSIwIiB5MT0iMCIgeDI9IjAuNyIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmY2YjgiLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjZjJiODI0Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOWE1ZDA3Ii8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InNrIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2YwYjc3YyIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiNjZjhhNTIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM5YTVhMzAiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYmwiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjM2Y4ZmUwIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzFiNGY5YyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBiMjQ1NSIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJsbiIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmZmZmYiLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjZWZlNGM4Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYmZhZTg2Ii8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImhhbG8iPjxzdG9wIHN0b3AtY29sb3I9IiNmZmY3YzIiLz48c3RvcCBvZmZzZXQ9Ii40NSIgc3RvcC1jb2xvcj0iI2ZmYzUzZCIgc3RvcC1vcGFjaXR5PSIuOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmOGEwMCIgc3RvcC1vcGFjaXR5PSIwIi8+PC9yYWRpYWxHcmFkaWVudD48Y2xpcFBhdGggaWQ9ImgiPjxwYXRoIGQ9Ik0yMDAgMzhDMTI4IDM4IDk4IDg4IDkyIDE1MEw0OCAyOTJRNzAgMzE4IDEyMiAzMDZMMTUwIDIzMkgyNTBMMjc4IDMwNlEzMzAgMzE4IDM1MiAyOTJMMzA4IDE1MEMzMDIgODggMjcyIDM4IDIwMCAzOFoiLz48L2NsaXBQYXRoPjwvZGVmcz48Y2lyY2xlIGN4PSIyMDAiIGN5PSIxNjAiIHI9IjIwMCIgZmlsbD0idXJsKCNoYWxvKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDAgMjAwIDE2MCkiLz48cGF0aCBkPSJNMjAwIDE2MEwxODggLTQwSDIxMloiIGZpbGw9IiNmZmU5YTAiIG9wYWNpdHk9Ii4zIiB0cmFuc2Zvcm09InJvdGF0ZSgyMCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDQwIDIwMCAxNjApIi8+PHBhdGggZD0iTTIwMCAxNjBMMTg4IC00MEgyMTJaIiBmaWxsPSIjZmZlOWEwIiBvcGFjaXR5PSIuMyIgdHJhbnNmb3JtPSJyb3RhdGUoNjAgMjAwIDE2MCkiLz48cGF0aCBkPSJNMjAwIDE2MEwxODggLTQwSDIxMloiIGZpbGw9IiNmZmU5YTAiIG9wYWNpdHk9Ii4zIiB0cmFuc2Zvcm09InJvdGF0ZSg4MCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDEwMCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDEyMCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDE0MCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDE2MCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDE4MCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDIwMCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDIyMCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDI0MCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDI2MCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDI4MCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDMwMCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDMyMCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMTYwTDE4OCAtNDBIMjEyWiIgZmlsbD0iI2ZmZTlhMCIgb3BhY2l0eT0iLjMiIHRyYW5zZm9ybT0icm90YXRlKDM0MCAyMDAgMTYwKSIvPjxwYXRoIGQ9Ik0yMDAgMzhDMTI4IDM4IDk4IDg4IDkyIDE1MEw0OCAyOTJRNzAgMzE4IDEyMiAzMDZMMTUwIDIzMkgyNTBMMjc4IDMwNlEzMzAgMzE4IDM1MiAyOTJMMzA4IDE1MEMzMDIgODggMjcyIDM4IDIwMCAzOFoiIGZpbGw9InVybCgjYXUpIiBzdHJva2U9IiMzYjFmMGEiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxnIGNsaXAtcGF0aD0idXJsKCNoKSI+PHBhdGggZD0iTTMwIDExOFEyMDAgMjMgMzcwIDExOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2JsKSIgc3Ryb2tlLXdpZHRoPSIxMCIvPjxwYXRoIGQ9Ik0zMCAxNDFRMjAwIDQ2IDM3MCAxNDEiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNibCkiIHN0cm9rZS13aWR0aD0iMTAiLz48cGF0aCBkPSJNMzAgMTY0UTIwMCA2OSAzNzAgMTY0IiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjYmwpIiBzdHJva2Utd2lkdGg9IjEwIi8+PHBhdGggZD0iTTMwIDE4N1EyMDAgOTIgMzcwIDE4NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2JsKSIgc3Ryb2tlLXdpZHRoPSIxMCIvPjxwYXRoIGQ9Ik0zMCAyMTBRMjAwIDExNSAzNzAgMjEwIiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjYmwpIiBzdHJva2Utd2lkdGg9IjEwIi8+PHBhdGggZD0iTTMwIDIzM1EyMDAgMTM4IDM3MCAyMzMiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNibCkiIHN0cm9rZS13aWR0aD0iMTAiLz48cGF0aCBkPSJNMzAgMjU2UTIwMCAxNjEgMzcwIDI1NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2JsKSIgc3Ryb2tlLXdpZHRoPSIxMCIvPjxwYXRoIGQ9Ik0zMCAyNzlRMjAwIDE4NCAzNzAgMjc5IiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjYmwpIiBzdHJva2Utd2lkdGg9IjEwIi8+PHBhdGggZD0iTTMwIDMwMlEyMDAgMjA3IDM3MCAzMDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNibCkiIHN0cm9rZS13aWR0aD0iMTAiLz48cGF0aCBkPSJNMzAgMzI1UTIwMCAyMzAgMzcwIDMyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2JsKSIgc3Ryb2tlLXdpZHRoPSIxMCIvPjxwYXRoIGQ9Ik0zMCAzNDhRMjAwIDI1MyAzNzAgMzQ4IiBmaWxsPSJub25lIiBzdHJva2U9InVybCgjYmwpIiBzdHJva2Utd2lkdGg9IjEwIi8+PHBhdGggZD0iTTMwIDM3MVEyMDAgMjc2IDM3MCAzNzEiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNibCkiIHN0cm9rZS13aWR0aD0iMTAiLz48L2c+PHBhdGggZD0iTTIwMCAzOEMxMjggMzggOTggODggOTIgMTUwTDQ4IDI5MlE3MCAzMTggMTIyIDMwNkwxNTAgMjMySDI1MEwyNzggMzA2UTMzMCAzMTggMzUyIDI5MkwzMDggMTUwQzMwMiA4OCAyNzIgMzggMjAwIDM4WiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2IxZjBhIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTEyIDMwMFEyMDAgMjYyIDI4OCAzMDBMMjYyIDQyMEgxMzhaIiBmaWxsPSJ1cmwoI3NrKSIgc3Ryb2tlPSIjM2IxZjBhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTQwIDQxMkgyNjBMMzA0IDU5MEg5NloiIGZpbGw9InVybCgjbG4pIiBzdHJva2U9IiMzYjFmMGEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0xNzMgNDQwTDExMCA1ODYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E4OTU2YSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE4MiA0NDBMMTQwIDU4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYTg5NTZhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTkxIDQ0MEwxNzAgNTg2IiBmaWxsPSJub25lIiBzdHJva2U9IiNhODk1NmEiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0yMDAgNDQwTDIwMCA1ODYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E4OTU2YSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTIwOSA0NDBMMjMwIDU4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYTg5NTZhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMjE4IDQ0MEwyNjAgNTg2IiBmaWxsPSJub25lIiBzdHJva2U9IiNhODk1NmEiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0yMjcgNDQwTDI5MCA1ODYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E4OTU2YSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE3OCA0MjBIMjIyTDI0MCA1NjBRMjAwIDU4NiAxNjAgNTYwWiIgZmlsbD0idXJsKCNhdSkiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE3MiA0NDhIMjI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjRmOWMiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0xNjkgNDc0SDIzMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYjMyNjFlIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTY2IDUwMEgyMzQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmOGE3ZSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE2MyA1MjZIMjM3IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjRmOWMiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0xMzQgNDAySDI2NkwyNzAgNDMwSDEzMFoiIGZpbGw9InVybCgjYXUpIiBzdHJva2U9IiMzYjFmMGEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxjaXJjbGUgY3g9IjIwMCIgY3k9IjQxNiIgcj0iMTciIGZpbGw9IiMwZjhhN2UiIHN0cm9rZT0iI2ZmZTI3YSIgc3Ryb2tlLXdpZHRoPSI1Ii8+PHBhdGggZD0iTTE3NCAyMjBIMjI2TDIzMCAyODJIMTcwWiIgZmlsbD0idXJsKCNzaykiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTEyMiAyODZRMjAwIDI1MCAyNzggMjg2UTI3MCAzODQgMjAwIDM4OFExMzAgMzg0IDEyMiAyODZaIiBmaWxsPSJ1cmwoI2F1KSIgc3Ryb2tlPSIjM2IxZjBhIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTM4IDI5MFEyMDAgMzkyIDI2MiAyOTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFiNGY5YyIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1kYXNoYXJyYXk9IjExIDUiLz48cGF0aCBkPSJNMTQ5IDI5NFEyMDAgMzY4IDI1MSAyOTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmOGE3ZSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1kYXNoYXJyYXk9IjExIDUiLz48cGF0aCBkPSJNMTYwIDI5OFEyMDAgMzQ0IDI0MCAyOTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2IzMjYxZSIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1kYXNoYXJyYXk9IjExIDUiLz48cGF0aCBkPSJNMTcxIDMwMlEyMDAgMzIwIDIyOSAzMDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFiNGY5YyIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1kYXNoYXJyYXk9IjExIDUiLz48cGF0aCBkPSJNMTIyIDI5MlE4MCAzMzAgMTAyIDM5MkwyMDYgMzcyTDE5OCAzNDBMMTM2IDM1NlExMjggMzMyIDE1MCAzMDRaIiBmaWxsPSJ1cmwoI3NrKSIgc3Ryb2tlPSIjM2IxZjBhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNOTggMzUwTDEyOCAzNDJMMTM0IDM3OEwxMDQgMzg4WiIgZmlsbD0idXJsKCNhdSkiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PGcgdHJhbnNmb3JtPSJtYXRyaXgoLTEgMCAwIDEgNDAwIDApIj48cGF0aCBkPSJNMTIyIDI5MlE4MCAzMzAgMTAyIDM5MkwyMDYgMzcyTDE5OCAzNDBMMTM2IDM1NlExMjggMzMyIDE1MCAzMDRaIiBmaWxsPSJ1cmwoI3NrKSIgc3Ryb2tlPSIjM2IxZjBhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNOTggMzUwTDEyOCAzNDJMMTM0IDM3OEwxMDQgMzg4WiIgZmlsbD0idXJsKCNhdSkiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PC9nPjxwYXRoIGQ9Ik0xNTIgNDQ2TDI1MiAyNjJRMjY2IDIzMiAyNDAgMjI4UTIyMiAyMjggMjI2IDI1MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2IxZjBhIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE1MiA0NDZMMjUyIDI2MlEyNjYgMjMyIDI0MCAyMjhRMjIyIDIyOCAyMjYgMjUwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmMmI4MjQiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTUyIDQ0NkwyNTIgMjYyUTI2NiAyMzIgMjQwIDIyOFEyMjIgMjI4IDIyNiAyNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFiNGY5YyIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtZGFzaGFycmF5PSIxNCAxNCIvPjxwYXRoIGQ9Ik0yNDggNDQ2TDE1MCAyNjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIxNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0yNDggNDQ2TDE1MCAyNjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2YyYjgyNCIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0yNDggNDQ2TDE1MCAyNjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFiNGY5YyIgc3Ryb2tlLXdpZHRoPSIxMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtZGFzaGFycmF5PSIxNCAxNCIvPjxwYXRoIGQ9Ik0xNTAgMjYyUTExOCAyNTggMTEyIDMxOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjJiODI0IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWRhc2hhcnJheT0iMTAgNCIvPjxwYXRoIGQ9Ik0xNTAgMjYyUTEzNiAyNTggMTMwIDMxOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjJiODI0IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWRhc2hhcnJheT0iMTAgNCIvPjxwYXRoIGQ9Ik0xNTAgMjYyUTE1NCAyNTggMTQ4IDMxOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjJiODI0IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWRhc2hhcnJheT0iMTAgNCIvPjxwYXRoIGQ9Ik0xODAgMzUwcTIwIC0xNCAzNiAwbC00IDMwcS0xOCAxMCAtMzIgLTJaIiBmaWxsPSJ1cmwoI3NrKSIgc3Ryb2tlPSIjM2IxZjBhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTg0IDM0MHExOCAtMTQgMzQgNGwtNiAyNnEtMTYgOCAtMzAgLTRaIiBmaWxsPSJ1cmwoI3NrKSIgc3Ryb2tlPSIjM2IxZjBhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTQyIDEzOFExMjAgMTMwIDEyOCAxNjJRMTM0IDE4MCAxNDggMTc2WiIgZmlsbD0idXJsKCNzaykiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PGcgdHJhbnNmb3JtPSJtYXRyaXgoLTEgMCAwIDEgNDAwIDApIj48cGF0aCBkPSJNMTQyIDEzOFExMjAgMTMwIDEyOCAxNjJRMTM0IDE4MCAxNDggMTc2WiIgZmlsbD0idXJsKCNzaykiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PC9nPjxwYXRoIGQ9Ik0xNDMgMTEyUTIwMCA5MiAyNTcgMTEyUTI2MiAxODIgMjM2IDIyMlEyMDAgMjUyIDE2NCAyMjJRMTM4IDE4MiAxNDMgMTEyWiIgZmlsbD0idXJsKCNzaykiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE1MiAxNDJRMTcwIDEyOCAxODkgMTQzUTE3MSAxNTQgMTUyIDE0MloiIGZpbGw9IiNmZmZhZjAiIHN0cm9rZT0iIzFhMGQwNSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PGNpcmNsZSBjeD0iMTcyIiBjeT0iMTQxIiByPSI2LjUiIGZpbGw9IiMzYTFkMDgiLz48Y2lyY2xlIGN4PSIxNzQiIGN5PSIxMzkiIHI9IjIiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNMTUyIDE0MkwxMzQgMTQ4TTE1MCAxMjdRMTcwIDExNCAxOTIgMTI3IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNDIxM2YiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0xNTMgMTQwUTE3MSAxMjYgMTkwIDE0MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTQyMTNmIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxnIHRyYW5zZm9ybT0ibWF0cml4KC0xIDAgMCAxIDQwMCAwKSI+PHBhdGggZD0iTTE1MiAxNDJRMTcwIDEyOCAxODkgMTQzUTE3MSAxNTQgMTUyIDE0MloiIGZpbGw9IiNmZmZhZjAiIHN0cm9rZT0iIzFhMGQwNSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PGNpcmNsZSBjeD0iMTcyIiBjeT0iMTQxIiByPSI2LjUiIGZpbGw9IiMzYTFkMDgiLz48Y2lyY2xlIGN4PSIxNzQiIGN5PSIxMzkiIHI9IjIiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNMTUyIDE0MkwxMzQgMTQ4TTE1MCAxMjdRMTcwIDExNCAxOTIgMTI3IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNDIxM2YiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0xNTMgMTQwUTE3MSAxMjYgMTkwIDE0MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTQyMTNmIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjwvZz48cGF0aCBkPSJNMTk3IDE0MEwxOTAgMTgyUTIwMCAxOTAgMjEwIDE4MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOGE0YTIyIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0xNzYgMjAxUTE4OCAxOTQgMjAwIDE5OVEyMTIgMTk0IDIyNCAyMDFRMjEyIDIwOCAyMDAgMjA2UTE4OCAyMDggMTc2IDIwMVoiIGZpbGw9IiNhODQ2MmYiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE3OCAyMDNRMjAwIDIyMiAyMjIgMjAzUTIwMCAyMTEgMTc4IDIwM1oiIGZpbGw9IiNjNDYzNGEiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE4NSAyMzVIMjE1TDIxMCAzMDZRMjAwIDMxNiAxOTAgMzA2WiIgZmlsbD0idXJsKCNibCkiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE4OCAyNDZMMjEyIDI1MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjJiODI0IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTg4IDI1OUwyMTIgMjY0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmMmI4MjQiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0xODggMjcyTDIxMiAyNzciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2YyYjgyNCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTE4OCAyODVMMjEyIDI5MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjJiODI0IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz48cGF0aCBkPSJNMTg4IDI5OEwyMTIgMzAzIiBmaWxsPSJub25lIiBzdHJva2U9IiNmMmI4MjQiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxwYXRoIGQ9Ik0xMzggMTE2UTIwMCA4MiAyNjIgMTE2TDI2MCA5NlEyMDAgNTYgMTQwIDk2WiIgZmlsbD0idXJsKCNhdSkiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIC8+PHBhdGggZD0iTTIwMCA5NEMxNzQgODIgMTc2IDQ0IDIwMCAzMEMyMjQgNDQgMjI2IDgyIDIwMCA5NFoiIGZpbGw9InVybCgjYXUpIiBzdHJva2U9IiMzYjFmMGEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiAvPjxjaXJjbGUgY3g9IjIwMCIgY3k9IjUwIiByPSIxMSIgZmlsbD0idXJsKCNhdSkiIHN0cm9rZT0iIzNiMWYwYSIgc3Ryb2tlLXdpZHRoPSIyIi8+PGNpcmNsZSBjeD0iMTk1IiBjeT0iNDgiIHI9IjIuNSIgZmlsbD0iI2IzMjYxZSIvPjxjaXJjbGUgY3g9IjIwNSIgY3k9IjQ4IiByPSIyLjUiIGZpbGw9IiNiMzI2MWUiLz48ZWxsaXBzZSBjeD0iMjAwIiBjeT0iNzYiIHJ4PSI4IiByeT0iMTIiIGZpbGw9IiNiMzI2MWUiLz48L3N2Zz4=";
+        function renderEnding(now) {
+          if (!endAt) return;
+          const e = (now - endAt) / 1000;
+          if (e < 5) return;
+          const W = viewW * zoom, H = viewH * zoom, k = Math.min(1, (e - 5) / 1.5);
+          const h = Math.min(H * 0.86, W * 1.35), w = h * 2 / 3;
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = `rgba(12, 6, 24, ${0.65 * k})`; ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = k;
+          if (pharaoh.complete) ctx.drawImage(pharaoh, (W - w) / 2, H - h + (1 - k) * 80, w, h);
+          const words = e < 9.5 ? "오오... 드디어 완성이로구나!" : "다들 오늘은 맥주다!";
+          ctx.fillStyle = "rgba(28, 18, 54, 0.92)"; ctx.fillRect(10, H - 56, W - 20, 46);
+          ctx.strokeStyle = "#ffc53d"; ctx.lineWidth = 2; ctx.strokeRect(10, H - 56, W - 20, 46);
+          ctx.fillStyle = "#fde68a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = `${Math.min(20, W / 20)}px Jua, sans-serif`;
+          ctx.fillText(`파라오: ${words}`, W / 2, H - 33);
+          ctx.restore();
+        }
+
+        function renderPyramid(snap) {
+          const floor = Math.min(100, snap.pyramid.currentFloor);
+          const cx = layout.pyramidBaseX;
+          const gY = layout.groundY;
+          const maxLayersVis = 22;
+          const visLayers = Math.ceil(((floor - 1) / 99) * maxLayersVis);
+          const stepH = 12;
+          const baseW = 440;
+
+          for (let i = 0; i < visLayers; i++) {
+            const ratio = 1 - i / 26;
+            const rowW = baseW * ratio;
+            const y = gY - (i + 1) * stepH;
+            const bricksInRow = Math.max(2, Math.round(rowW / 28));
+            const bw = rowW / bricksInRow;
+            for (let b = 0; b < bricksInRow; b++) {
+              const bx = cx - rowW / 2 + b * bw;
+              drawBrick(ctx, bx, y, bw, stepH, i * 31 + b, false, i === visLayers - 1, false);
+            }
+            // 오른쪽 면 그늘과 왼쪽 햇빛
+            ctx.fillStyle = "rgba(74, 24, 70, 0.38)";
+            ctx.fillRect(cx + rowW * 0.12, y, rowW * 0.38, stepH);
+            ctx.fillStyle = "rgba(255, 190, 80, 0.2)";
+            ctx.fillRect(cx - rowW / 2, y, rowW * 0.62, stepH);
+          }
+
+          // 100층 완공 황금 피라미디온 (최상단 층 윗면에 딱 붙도록 배치)
+          if (snap.pyramid.currentFloor >= 100) {
+            const topY = gY - visLayers * stepH;
+            const halfW = 440 * (1 - visLayers / 26) / 2;
+            capDrop = Math.max(0, capDrop - 3);
+            ctx.save();
+            ctx.fillStyle = "#f4ca4d";
+            ctx.beginPath();
+            ctx.moveTo(cx, topY - halfW * 1.3 - capDrop);
+            ctx.lineTo(cx - halfW, topY - capDrop);
+            ctx.lineTo(cx + halfW, topY - capDrop);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#8a5a0a";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        function frame(now) {
+          if (window.inTomb) { lastTime = now; rafId = requestAnimationFrame(frame); return; }
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+
+          engine.tickBuffs(Date.now());
+          const snap = engine.getSnapshot();
+
+          const tier = Math.floor((snap.pyramid.currentFloor - 1) / 20);
+          if (tier > lastAltitudeTier) {
+            lastAltitudeTier = tier;
+            const names = ["사막 지상", "노을 상공", "구름 바다", "성층권", "우주권"];
+            if (names[tier]) {
+              spawnFloatingText(`✨ ${names[tier]} 도달!`, `${tier * 20 + 1}층 돌파`, layout.pyramidBaseX, layout.groundY - 140, "#fde68a", true);
+            }
+          }
+
+          cameraPanX = lerp(cameraPanX, targetPanX, Math.min(1, dt * 8));
+
+          if (stormTimer > 0) {
+            stormTimer -= dt;
+            if (Math.random() < dt * 0.45) lightningFlash = 1;
+            while (rainDrops.length < 70) {
+              rainDrops.push({
+                x: Math.random() * layout.worldWidth,
+                y: Math.random() * viewH,
+                spd: 380 + Math.random() * 180,
+              });
+            }
+            for (const r of rainDrops) {
+              r.y += r.spd * dt;
+              r.x -= r.spd * 0.18 * dt;
+              if (r.y > viewH) {
+                r.y = -15;
+                r.x = Math.random() * layout.worldWidth;
+              }
+            }
+          } else {
+            rainDrops.length = 0;
+          }
+
+          if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt * 3);
+
+          // 사막 모래폭풍(하부브) 자연 발생 및 모래 입자 업데이트
+          if (sandstormTimer > 0) {
+            sandstormTimer -= dt;
+            while (sandParticles.length < 75) {
+              sandParticles.push({
+                x: Math.random() * layout.worldWidth,
+                y: Math.random() * viewH,
+                len: 8 + Math.random() * 14,
+                spd: 340 + Math.random() * 220,
+              });
+            }
+            for (const s of sandParticles) {
+              s.x -= s.spd * dt;
+              s.y += s.spd * 0.14 * dt;
+              if (s.x < -20) {
+                s.x = layout.worldWidth + 20;
+                s.y = Math.random() * viewH;
+              }
+            }
+          } else {
+            sandParticles.length = 0;
+            if (!boss && stormTimer <= 0 && Math.random() < dt * 0.003) {
+              sandstormTimer = 10;
+              spawnFloatingText("🌪️ 모래폭풍 엄습!", "잠시 시야가 흐려집니다", layout.pyramidBaseX, layout.groundY - 125, "#fcd34d", true);
+            }
+          }
+
+          // 자연 일부 붕괴
+          if (!boss && snap.pyramid.currentFloor >= 2 && snap.pyramid.currentFloor < 100 && damagedSlots.length < 3) {
+            const collapseRate = stormTimer > 0 ? 0.05 : 0.012;
+            if (Math.random() < dt * collapseRate) {
+              damagedSlots.push({ key: `${Date.now()}-${Math.random()}` });
+              spawnFloatingText("⚠️ 일부 붕괴!", "인부 수리 출동", layout.pyramidBaseX - 30, layout.groundY - 70, "#fca5a5");
+            }
+          }
+
+          // 낙타 대상(🐫) 랜덤 행렬
+          if (camelCaravan) {
+            camelCaravan.x += camelCaravan.spd * dt;
+            if (camelCaravan.x > layout.worldWidth + 140) camelCaravan = null;
+          } else {
+            if (!boss) nextCamelTimer -= dt;
+            if (nextCamelTimer <= 0) {
+              nextCamelTimer = 28 + Math.random() * 18;
+              camelCaravan = {
+                x: -100,
+                y: layout.groundY - 12,
+                spd: 58,
+                claimed: false,
+              };
+            }
+          }
+
+          if (snap.pyramid.currentFloor >= 100) {
+            if (Math.random() < dt * 2.2) {
+              spawnFirework(layout.pyramidBaseX + (Math.random() - 0.5) * 320, 60 + Math.random() * 140);
+            }
+          } else {
+            capDrop = 400;
+            endingModalShown = false;
+          }
+
+          if (snap.pyramid.currentFloor >= 100 && !endingModalShown && capDrop <= 0) {
+            endingModalShown = true;
+            startEnding();
+          }
+          updateWorkers(dt, now, snap);
+          updateOverseer(dt);
+          updateBuildFx(dt);
+          updateGimmicks(dt);
+          updateRaiders(dt);
+          updateEvents(dt);
+
+          // 파티클/텍스트 업데이트
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.life -= dt;
+            p.vy += 320 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.life <= 0) particles.splice(i, 1);
+          }
+          for (let i = fireworks.length - 1; i >= 0; i--) {
+            const f = fireworks[i];
+            f.life -= dt;
+            f.vy += 90 * dt;
+            f.x += f.vx * dt;
+            f.y += f.vy * dt;
+            if (f.life <= 0) fireworks.splice(i, 1);
+          }
+          for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const t = floatingTexts[i];
+            t.life -= dt;
+            t.y += t.vy * dt;
+            t.vy *= 0.96;
+            if (t.life <= 0) floatingTexts.splice(i, 1);
+          }
+
+          // 렌더링
+          ctx.clearRect(0, 0, viewW, viewH);
+          ctx.save();
+          ctx.translate(-cameraPanX + (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+          endingCamera(now);
+          renderLandscape(now, snap);
+          renderProps(now);
+          renderSphinx(snap.pyramid.currentFloor);
+          renderPyramid(snap);
+          renderBuildFx(snap);
+
+          for (const w of workers) {
+            w.fall = Math.max(0, (w.fall || 0) - dt * 220);
+            const hole = w.state === "repairing" && damagedSlots.find((s) => s.key === w.holeKey);
+            if (hole) w.climb = spot(hole).h;
+            const up = hole ? w.climb : w.fall;
+            drawChibiWorker(ctx, up ? { ...w, y: w.y - up } : w, now, snap.buffs.feverActive);
+          }
+          drawOverseer(ctx, overseer, now);
+          renderGimmicks(now);
+          renderRaiders(now);
+          renderEvents(now);
+          renderEnding(now);
+
+          // 낙타 대상(🐫) 렌더링
+          if (camelCaravan) {
+            ctx.save();
+            ctx.font = "28px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("🐫", camelCaravan.x, camelCaravan.y);
+            ctx.fillText("🐫", camelCaravan.x - 32, camelCaravan.y + 2);
+            if (!camelCaravan.claimed) {
+              ctx.font = "12px 'Noto Sans KR', sans-serif";
+              ctx.fillStyle = "#fde68a";
+              ctx.strokeStyle = "#35200c";
+              ctx.lineWidth = 2.5;
+              ctx.strokeText("💰 클릭!", camelCaravan.x - 14, camelCaravan.y - 30);
+              ctx.fillText("💰 클릭!", camelCaravan.x - 14, camelCaravan.y - 30);
+            }
+            ctx.restore();
+          }
+
+          // 사막 모래폭풍(하부브) 황사 오버레이 & 날리는 모래알
+          if (sandstormTimer > 0) {
+            ctx.save();
+            const fade = Math.min(1, sandstormTimer / 2);
+            ctx.fillStyle = `rgba(217, 155, 78, ${0.28 * fade})`;
+            ctx.fillRect(0, 0, layout.worldWidth, viewH);
+            ctx.strokeStyle = `rgba(254, 240, 138, ${0.55 * fade})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (const s of sandParticles) {
+              ctx.moveTo(s.x, s.y);
+              ctx.lineTo(s.x - s.len, s.y + s.len * 0.14);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          for (const t of floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+            ctx.textAlign = "center";
+            ctx.font = t.big ? "800 18px 'Noto Sans KR', sans-serif" : "800 14px 'Noto Sans KR', sans-serif";
+            ctx.strokeStyle = "rgba(40, 22, 6, 0.8)";
+            ctx.lineWidth = 3;
+            ctx.strokeText(t.text, t.x, t.y);
+            ctx.fillStyle = t.color;
+            ctx.fillText(t.text, t.x, t.y);
+            ctx.restore();
+          }
+
+          ctx.restore();
+
+          // 피버 테두리 효과
+          if (snap.buffs.feverActive) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(244, 202, 77, ${0.45 + 0.35 * Math.sin(now * 0.01)})`;
+            ctx.lineWidth = 8;
+            ctx.strokeRect(4, 4, viewW - 8, viewH - 8);
+            ctx.restore();
+          }
+
+          rafId = requestAnimationFrame(frame);
+        }
+
+        function onPointerDown(e) {
+          ensureAudio();
+          const r = canvas.getBoundingClientRect();
+          light.x = (e.clientX - r.left) / zoom + cameraPanX; light.y = (e.clientY - r.top) / zoom;
+          if (mummy && !dark && !boss && Math.abs(light.x - mummy.x) < 30 && Math.abs(light.y - (mummy.y - 28)) < 45) { mummy.held = true; return; }
+          isDragging = true;
+          dragMoved = false;
+          dragStartX = e.clientX;
+          dragStartPanX = targetPanX;
+        }
+
+        function onPointerMove(e) {
+          const r = canvas.getBoundingClientRect();
+          light.x = (e.clientX - r.left) / zoom + cameraPanX; light.y = (e.clientY - r.top) / zoom;
+          if (mummy && mummy.held) { mummy.x = light.x; mummy.y = light.y + 28; return; }
+          if (!isDragging) return;
+          const dx = e.clientX - dragStartX;
+          if (Math.abs(dx) > 6) dragMoved = true;
+          const maxPan = Math.max(0, layout.worldWidth - viewW);
+          targetPanX = clamp(dragStartPanX - dx / zoom, 0, maxPan);
+        }
+
+        function onPointerUp(e) {
+          if (mummy && mummy.held) {
+            if (Math.abs(mummy.x - coffinX()) < 45) { say("미라 봉인!", `+${reward(4)}G`, coffinX(), layout.groundY - 100, "#fde68a"); spawnFirework(coffinX(), layout.groundY - 120); playSfx("bonus"); mummy = null; }
+            else { mummy.held = false; mummy.y = layout.groundY; }
+            return;
+          }
+          if (!isDragging) return;
+          isDragging = false;
+          if (dragMoved) return;
+          const rect = canvas.getBoundingClientRect();
+          const worldX = (e.clientX - rect.left) / zoom + cameraPanX;
+          const worldY = (e.clientY - rect.top) / zoom;
+
+          if (tapEvents(worldX, worldY) || tapRaiders(worldX, worldY)) return;
+
+          // 낮잠 자는 인부 직접 클릭 -> 감시원 출동
+          const napWorker = workers.find(
+            (w) => w.state === "napping" && Math.abs(worldX - w.x) < 28 && Math.abs(worldY - (w.y - 16)) < 32
+          );
+          if (napWorker) {
+            wakeNapWorker(napWorker);
+            return;
+          }
+
+          // 낙타 대상 클릭 -> 골드 보너스
+          if (camelCaravan && !camelCaravan.claimed && Math.abs(worldX - camelCaravan.x) < 48 && Math.abs(worldY - camelCaravan.y) < 40) {
+            camelCaravan.claimed = true;
+            const bonus = Math.floor(getFloorRewardGold(engine.getSnapshot().pyramid.currentFloor) * 1.5);
+            engine.state.resources.gold += bonus;
+            engine.emit("GOLDEN_CLAIMED", { type: "gold", amount: bonus });
+            playSfx("bonus");
+            spawnFloatingText(`+${formatCompact(bonus)}G!`, "낙타 대상 보너스", camelCaravan.x, camelCaravan.y - 44, "#fde68a", true);
+            return;
+          }
+
+          if (engine.state.buffs.goldenStone.active && Math.abs(worldX - layout.quarryX - 60) < 36 && Math.abs(worldY - layout.groundY + 70) < 34) {
+            engine.claimGoldenStone();
+            playSfx("bonus");
+            spawnFloatingText("황금돌 획득!", null, worldX, worldY, "#fde68a", true);
+            return;
+          }
+          // 채굴
+          const res = engine.mineQuarry();
+          playSfx("mine");
+          spawnStoneChips(worldX, worldY, 6, "#d8b070");
+          spawnFloatingText(`+${res.gainedStone}`, null, worldX, worldY - 12, "#fff8dc");
+        }
+
+        canvas.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("resize", resize);
+
+        resize();
+        // 시작할 때 피라미드가 잘리지 않도록 카메라 위치 조정
+        cameraPanX = targetPanX = clamp(viewW < 700 ? layout.pyramidBaseX - 160 - viewW / 2 : layout.pyramidBaseX + 240 - viewW, 0, layout.worldWidth - viewW);
+        rafId = requestAnimationFrame(frame);
+
+        engine.subscribe(({ type }) => {
+          if (type !== "RESET") return;
+          endAt = 0;
+          window.bossOn = false;
+          thieves = []; swarm = null; cheer = 0; thiefWait = 35; boss = dark = mummy = null; bossDone = null; darkWait = 160; mummyWait = 75; swarmWait = 110;
+          workers.length = 0; flying.length = 0; damagedSlots.length = 0; piles = [];
+          stormTimer = sandstormTimer = lightningFlash = 0; wasSand = false;
+          camelCaravan = null; lastAltitudeTier = 0; floatingTexts.length = 0;
+        });
+
+        return {
+          startAudio: ensureAudio,
+          setZoom(step) {
+            const center = cameraPanX + viewW / 2;
+            userZoom = zoom * step;
+            resize();
+            userZoom = zoom;
+            cameraPanX = targetPanX = clamp(center - viewW / 2, 0, Math.max(0, layout.worldWidth - viewW));
+            try { localStorage.setItem("pyramid-zoom", zoom); } catch (_) {}
+          },
+          ending: startEnding,
+          setMute(m) { window.muted = m; if (audioCtx) (m ? audioCtx.suspend() : audioCtx.resume()).catch(() => {}); },
+          spawnBoss, spawnDark, spawnMummy,
+          spawnThief,
+          spawnSwarm,
+          strike,
+          wish: makeWish,
+          sand() { sandstormTimer = 10; },
+          camel() { camelCaravan = null; nextCamelTimer = 0; },
+          nap() { const w = workers.find((w) => w.state === "toQuarry" || w.state === "toPyramid"); if (w) { w.state = "toNap"; w.carrying = false; } },
+          focusCamera,
+          wakeNapWorker,
+          triggerStorm() {
+            stormTimer = 10;
+            spawnFloatingText("⛈️ 폭우 엄습!", "일부 붕괴 위험 증가", layout.pyramidBaseX, layout.groundY - 120, "#bae6fd", true);
+          },
+          triggerCollapse() {
+            damagedSlots.push({ key: `${Date.now()}-${Math.random()}` });
+            engine.collapseBricks(1);
+            spawnFloatingText("💥 일부 붕괴!", "인부 수리 출동", layout.pyramidBaseX - 30, layout.groundY - 70, "#fca5a5");
+          },
+        };
+      }
+
+      /* =====================================================================
+       * 4. UI 바인딩 및 초기화
+       * ===================================================================== */
+      const engine = new PyramidGameEngine();
+      const canvas = document.getElementById("pyramid-canvas");
+      const world = createPyramidWorldController(canvas, engine);
+
+      function renderUI(snap) {
+        const q = snap.pyramid;
+        document.getElementById("bar-fill").style.width = (q.currentFloor >= 100 ? 100 : (q.blocksPlacedInFloor / q.blocksPerFloor) * 100) + "%";
+        document.getElementById("bar-text").textContent = q.currentFloor >= 100 ? "대피라미드 완공!" : `이번 층 벽돌 ${q.blocksPlacedInFloor} / ${q.blocksPerFloor}, 완공까지 ${100 - q.currentFloor}층`;
+        document.getElementById("hud-floor").textContent = `${snap.pyramid.currentFloor}층`;
+        document.getElementById("hud-stone").textContent = formatCompact(snap.resources.stone);
+        document.getElementById("hud-gold").textContent = formatCompact(snap.resources.gold);
+        document.getElementById("hud-workers").textContent = `${snap.upgrades.worker}`;
+        document.getElementById("hud-workers-foot").textContent = `${snap.upgrades.worker}명`;
+        document.getElementById("hud-tap").textContent = `+${formatCompact(snap.derived.tapPower)}`;
+
+        const mode = snap.meta.buyMode;
+        const maxBtn = document.getElementById("btn-buy-max");
+        if (maxBtn) {
+          maxBtn.textContent = mode === "MAX" ? "MAX ON" : "MAX";
+          maxBtn.classList.toggle("gold-btn", mode === "MAX");
+        }
+
+        const wPlan = getBulkUpgradePlan("worker", snap.upgrades.worker, mode, snap.resources.gold);
+        document.getElementById("upg-worker-lv").textContent = `Lv.${snap.upgrades.worker}`;
+        document.getElementById("upg-worker-cost").textContent = wPlan.maxed ? "MAX" : `${formatCompact(wPlan.cost)}G`;
+        document.getElementById("btn-upg-worker").disabled = wPlan.unaffordable;
+
+        const pPlan = getBulkUpgradePlan("pickaxe", snap.upgrades.pickaxe, mode, snap.resources.gold);
+        document.getElementById("upg-pickaxe-lv").textContent = `Lv.${snap.upgrades.pickaxe}`;
+        document.getElementById("upg-pickaxe-cost").textContent = `${formatCompact(pPlan.cost)}G`;
+        document.getElementById("btn-upg-pickaxe").disabled = pPlan.unaffordable;
+
+        const sPlan = getBulkUpgradePlan("speed", snap.upgrades.speed, mode, snap.resources.gold);
+        document.getElementById("upg-speed-lv").textContent = `Lv.${snap.upgrades.speed} / 5`;
+        document.getElementById("upg-speed-cost").textContent = sPlan.maxed ? "MAX" : `${formatCompact(sPlan.cost)}G`;
+        document.getElementById("btn-upg-speed").disabled = sPlan.maxed || sPlan.unaffordable;
+      }
+
+      const SAVE_KEY = "pyramid-save-v1";
+      try {
+        const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (s && s.resources && s.pyramid && s.upgrades && s.buffs && s.meta) engine.state = s;
+      } catch (_) {}
+      function saveGame() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(engine.state)); } catch (_) {}
+      }
+      setInterval(saveGame, 3000);
+      window.addEventListener("pagehide", saveGame);
+      engine.subscribe(({ type }) => { if (type === "RESET") saveGame(); });
+      const DEV = false; // 출시 전에 false 로 바꾸세요
+      document.getElementById("debug-toggle-btn").style.display = "none";
+      if (DEV) {
+        const give = (fn) => () => { fn(engine.state); engine.emit("DEV"); };
+        const tools = [
+          ["골드 +10만", give((s) => (s.resources.gold += 100000))], ["석재 +1000", give((s) => (s.resources.stone += 1000))],
+          ["인부 +3", () => engine.debugAddWorkers(3)], ["곡괭이 +5", give((s) => (s.upgrades.pickaxe += 5))],
+          ["수레 MAX", give((s) => (s.upgrades.speed = 5))], ["+1층", () => engine.debugJumpFloors(1)], ["+10층", () => engine.debugJumpFloors(10)],
+          ["번개", () => world.strike()], ["폭우", () => world.triggerStorm()], ["모래폭풍", () => world.sand()], ["붕괴", () => world.triggerCollapse()],
+          ["황금돌", () => engine.spawnGoldenStone()], ["피버", () => engine.triggerFever()], ["낙타", () => world.camel()],
+          ["낮잠", () => world.nap()], ["깨우기", () => world.wakeNapWorker()], ["스핑크스 대사", () => world.wish()], ["거대석재", () => world.spawnBoss()], ["일식", () => world.spawnDark()], ["미라", () => world.spawnMummy()], ["도굴꾼", () => world.spawnThief()], ["메뚜기떼", () => world.spawnSwarm()], ["리셋", () => engine.reset()]];
+        const box = document.createElement("div");
+        box.id = "dev";
+        box.innerHTML = "<button>🛠 개발자</button><div></div>";
+        tools.forEach(([name, fn]) => { const b = document.createElement("button"); b.textContent = name; b.onclick = fn; box.lastChild.appendChild(b); });
+        box.firstChild.onclick = () => box.classList.toggle("open");
+        if (innerWidth >= 1200) box.classList.add("open");
+        document.body.appendChild(box);
+        document.querySelectorAll(".ad-side")[1].style.visibility = "hidden";
+      }
+
+      engine.subscribe(({ state }) => renderUI(state));
+      renderUI(engine.getSnapshot());
+
+      document.getElementById("btn-upg-worker").addEventListener("click", () => engine.buyUpgrade("worker"));
+      document.getElementById("btn-upg-pickaxe").addEventListener("click", () => engine.buyUpgrade("pickaxe"));
+      document.getElementById("btn-upg-speed").addEventListener("click", () => engine.buyUpgrade("speed"));
+      document.getElementById("btn-buy-max").addEventListener("click", () => {
+        const cur = engine.getSnapshot().meta.buyMode;
+        engine.setBuyMode(cur === "MAX" ? "x1" : "MAX");
+      });
+
+      document.getElementById("cam-quarry-btn").addEventListener("click", () => world.focusCamera("quarry"));
+      document.getElementById("cam-pyramid-btn").addEventListener("click", () => world.focusCamera("pyramid"));
+      document.getElementById("cam-east-btn").addEventListener("click", () => world.focusCamera("east"));
+
+      const debugToggle = document.getElementById("debug-toggle-btn");
+      const debugPanel = document.getElementById("debug-panel");
+      debugToggle.addEventListener("click", () => {
+        debugPanel.classList.toggle("hidden");
+        debugPanel.classList.toggle("flex");
+      });
+
+      document.getElementById("dbg-jump-5").addEventListener("click", () => engine.debugJumpFloors(5));
+      document.getElementById("dbg-add-worker").addEventListener("click", () => engine.debugAddWorkers(3));
+      document.getElementById("dbg-spawn-golden").addEventListener("click", () => engine.spawnGoldenStone());
+      document.getElementById("dbg-trigger-fever").addEventListener("click", () => engine.triggerFever());
+      document.getElementById("dbg-trigger-storm").addEventListener("click", () => world.triggerStorm());
+      document.getElementById("dbg-trigger-collapse").addEventListener("click", () => world.triggerCollapse());
+      document.getElementById("dbg-wake-nap").addEventListener("click", () => world.wakeNapWorker());
+      document.getElementById("dbg-reset").addEventListener("click", () => {
+        document.getElementById("ending-modal").classList.add("hidden");
+        document.getElementById("ending-modal").classList.remove("flex");
+        engine.reset();
+      });
+
+      document.getElementById("ending-restart-btn").addEventListener("click", () => {
+        document.getElementById("ending-modal").classList.add("hidden");
+        document.getElementById("ending-modal").classList.remove("flex");
+        engine.reset();
+      });
+      document.getElementById("ending-watch-btn").addEventListener("click", () => {
+        document.getElementById("ending-modal").classList.add("hidden");
+        document.getElementById("ending-modal").classList.remove("flex");
+      });
+          // ===== 피라미드 내부 미니게임 (25 / 50 / 75층) =====
+      const resetBtn = document.createElement("button");
+      resetBtn.id = "reset-btn";
+      resetBtn.textContent = "🔄 리셋";
+      let armed = 0;
+      resetBtn.onclick = () => {
+        if (!armed) {
+          resetBtn.textContent = "한 번 더 누르면 초기화";
+          armed = setTimeout(() => { armed = 0; resetBtn.textContent = "🔄 리셋"; }, 3000);
+          return;
+        }
+        clearTimeout(armed); armed = 0; resetBtn.textContent = "🔄 리셋";
+        closeTomb(); engine.reset();
+      };
+      document.querySelector("header").appendChild(resetBtn);
+      const tombEl = document.createElement("div");
+      tombEl.id = "tomb";
+      const gate = document.createElement("button");
+      gate.id = "gate";
+      document.body.append(tombEl, gate);
+      let tombTimer = null, pendingGate = 0;
+      const $t = (s) => tombEl.querySelector(s);
+
+      function openTomb(title, html) {
+        clearInterval(tombTimer);
+        window.inTomb = true;
+        tombEl.innerHTML = `<div class="room"><h2>${title}</h2>${html}</div>`;
+        tombEl.style.display = "flex";
+      }
+      function closeTomb() {
+        clearInterval(tombTimer);
+        window.inTomb = false;
+        tombEl.style.display = "none";
+      }
+      function finishTomb(text, mult) {
+        clearInterval(tombTimer);
+        const gold = Math.floor(getFloorRewardGold(engine.state.pyramid.currentFloor) * mult);
+        engine.state.resources.gold += gold;
+        engine.emit("TOMB");
+        openTomb(text, `<p class="big">+${formatCompact(gold)}G</p><button id="out">밖으로 나가기</button>`);
+        $t("#out").onclick = closeTomb;
+      }
+
+      // 1. 함정 복도
+      function trapGame() {
+        openTomb("🔥 함정 복도", `<p>화면을 눌러 점프! 20초만 버티세요</p><canvas width="320" height="180"></canvas><p id="info"></p>`);
+        const c = $t("canvas"), g = c.getContext("2d");
+        let y = 0, vy = 0, hp = 3, time = 20, next = 1.2, hurt = 0, traps = [];
+        c.onpointerdown = () => { if (y === 0) vy = 330; };
+        tombTimer = setInterval(() => {
+          const dt = 0.03;
+          time -= dt; next -= dt; hurt -= dt;
+          vy -= 900 * dt; y = Math.max(0, y + vy * dt); if (y === 0) vy = 0;
+          if (next <= 0) { traps.push({ x: 340, hit: false }); next = 0.9 + Math.random() * 0.8; }
+          for (const o of traps) {
+            o.x -= (150 + (20 - time) * 5) * dt;
+            if (!o.hit && Math.abs(o.x - 60) < 16 && y < 24) { o.hit = true; hp--; hurt = 0.3; }
+          }
+          traps = traps.filter((o) => o.x > -20);
+          g.fillStyle = hurt > 0 ? "#7f1d1d" : "#2a1c14"; g.fillRect(0, 0, 320, 180);
+          g.fillStyle = "#6b4a2e"; g.fillRect(0, 150, 320, 30);
+          g.font = "24px sans-serif"; g.textAlign = "center";
+          for (let i = 0; i < 4; i++) g.fillText("🔥", (i * 100 - (20 - time) * 40) % 400 + 340, 50);
+          for (const o of traps) { g.fillStyle = "#e5e7eb"; g.beginPath(); g.moveTo(o.x - 14, 150); g.lineTo(o.x - 7, 122); g.lineTo(o.x, 150); g.lineTo(o.x + 7, 122); g.lineTo(o.x + 14, 150); g.fill(); }
+          g.font = "34px sans-serif"; g.fillText("🤠", 60, 144 - y);
+          $t("#info").textContent = `${"❤️".repeat(Math.max(0, hp))}  남은 시간 ${Math.ceil(time)}초`;
+          if (hp <= 0) finishTomb("함정에 걸려 도망쳤다", 1);
+          else if (time <= 0) finishTomb("🎁 보물상자 발견!", 3 + hp * 2);
+        }, 30);
+      }
+
+      // 2. 항아리 고르기
+      function jarGame() {
+        let loot = 2;
+        const draw = (msg) => {
+          openTomb("🏺 저주받은 항아리", `<p>${msg}</p><p class="big">현재 보물 x${loot}</p><div><button class="jar">🏺</button><button class="jar">🏺</button><button class="jar">🏺</button></div><button id="out">챙겨서 나가기</button>`);
+          const bad = Math.floor(Math.random() * 3);
+          tombEl.querySelectorAll(".jar").forEach((b, i) => (b.onclick = () => {
+            if (i === bad) return finishTomb("🐍 뱀이다! 거의 다 흘렸다", 1);
+            loot *= 2;
+            if (loot >= 32) return finishTomb("✨ 황금 석실 발견!", loot);
+            draw("황금이다! 더 깨볼까?");
+          }));
+          $t("#out").onclick = () => finishTomb("무사히 챙겼다", loot);
+        };
+        draw("셋 중 하나에는 뱀이 있다");
+      }
+
+      // 3. 파라오의 관
+      function coffinGame() {
+        openTomb("⚰️ 파라오의 관", `<p>버튼을 꾹 눌러 보물을 빼내세요.<br>미라가 👀 눈을 뜨면 바로 손 떼기!</p><p class="face">😴</p><div class="meter"><i></i></div><p id="info"></p><button id="hold">꾹 누르기</button>`);
+        let p = 0, hp = 3, holding = false, state = "sleep", left = 2;
+        const btn = $t("#hold");
+        btn.onpointerdown = (e) => { btn.setPointerCapture(e.pointerId); holding = true; };
+        btn.onpointerup = btn.onpointercancel = () => (holding = false);
+        btn.oncontextmenu = (e) => e.preventDefault();
+        tombTimer = setInterval(() => {
+          left -= 0.05;
+          if (left <= 0) {
+            if (state === "sleep") { state = "warn"; left = 0.6; }
+            else if (state === "warn") { state = "awake"; left = 1.2; }
+            else { state = "sleep"; left = 1 + Math.random() * 2.5; }
+          }
+          if (holding && state === "awake") { hp--; holding = false; state = "sleep"; left = 2; }
+          else if (holding) p += 0.9;
+          $t(".face").textContent = { sleep: "😴", warn: "😯 꿈틀...", awake: "👀" }[state];
+          $t(".meter i").style.width = Math.min(100, p) + "%";
+          $t("#info").textContent = "❤️".repeat(Math.max(0, hp));
+          if (hp <= 0) finishTomb("🧟 미라가 깨어났다!", 1);
+          else if (p >= 100) finishTomb("👑 파라오의 보물 획득!", 10 + hp * 5);
+        }, 50);
+      }
+
+      // 4. 벽화 짝맞추기
+      function pairGame() {
+        const cards = ["🐍", "🐫", "👁️", "🪲", "🐍", "🐫", "👁️", "🪲"].sort(() => Math.random() - 0.5);
+        openTomb("🧩 벽화 짝맞추기", `<p>30초 안에 짝을 모두 맞추세요</p><div>${cards.map(() => '<button class="jar">❔</button>').join("")}</div><p id="info"></p>`);
+        let open = [], found = 0, time = 30, lock = 0;
+        const btns = tombEl.querySelectorAll(".jar");
+        btns.forEach((b, i) => (b.onclick = () => {
+          if (lock > 0 || b.textContent !== "❔" || open.includes(i)) return;
+          if (cards[i] === "🪲") b.innerHTML = SCARAB; else b.textContent = cards[i];
+          open.push(i);
+          if (open.length < 2) return;
+          if (cards[open[0]] === cards[open[1]]) { found++; open = []; } else lock = 0.7;
+        }));
+        tombTimer = setInterval(() => {
+          time -= 0.1;
+          if (lock > 0 && (lock -= 0.1) <= 0) { open.forEach((i) => (btns[i].textContent = "❔")); open = []; }
+          $t("#info").textContent = `남은 시간 ${Math.ceil(time)}초`;
+          if (found === 4) finishTomb("석실 문이 열렸다!", 4 + time / 3);
+          else if (time <= 0) finishTomb("문이 닫혀버렸다", found);
+        }, 100);
+      }
+
+      // 5. 풍뎅이 잡기
+      const SCARAB = '<svg viewBox="0 0 48 48"><g stroke="#ffd45c" stroke-width="3" stroke-linecap="round" fill="none"><path d="M14 18L4 12M13 27H3M15 35L7 43M34 18L44 12M35 27H45M33 35L41 43"/></g><ellipse cx="24" cy="29" rx="13" ry="16" fill="#14b8a6" stroke="#ffd45c" stroke-width="2.5"/><circle cx="24" cy="11" r="7" fill="#0f766e" stroke="#ffd45c" stroke-width="2.5"/><path d="M11 23H37M24 23V45" stroke="#ffd45c" stroke-width="2"/></svg>';
+      function scarabGame() {
+        openTomb("황금 풍뎅이", `<p>풍뎅이만 잡으세요. 뱀은 안 돼요!</p><div class="grid3">${'<button class="jar">　</button>'.repeat(9)}</div><p id="info"></p>`);
+        let score = 0, time = 15, next = 0, at = 0, what = "";
+        const btns = tombEl.querySelectorAll(".jar");
+        btns.forEach((b, i) => (b.onpointerdown = () => {
+          if (i !== at || !what) return;
+          score = Math.max(0, score + (what === "🪲" ? 1 : -3));
+          b.textContent = what === "🪲" ? "✨" : "💥"; what = "";
+        }));
+        tombTimer = setInterval(() => {
+          time -= 0.1;
+          if ((next -= 0.1) <= 0) {
+            btns[at].textContent = "　";
+            at = Math.floor(Math.random() * 9);
+            what = Math.random() < 0.25 ? "🐍" : "🪲";
+            if (what === "🐍") btns[at].textContent = what; else btns[at].innerHTML = SCARAB;
+            next = 0.75;
+          }
+          $t("#info").textContent = `${score}마리, 남은 시간 ${Math.ceil(time)}초`;
+          if (time <= 0) finishTomb(`풍뎅이 ${score}마리!`, 1 + score * 0.6);
+        }, 100);
+      }
+
+      // 6. 신관의 주문 (순서 기억)
+      function spellGame() {
+        openTomb("📜 신관의 주문", `<p>1. 신관이 기호를 하나씩 보여줘요<br>2. 다 보여준 뒤 같은 순서로 누르세요<br>3개부터 6개까지 늘어나요</p><button id="go">시작하기</button>`);
+        $t("#go").onclick = spellPlay;
+      }
+      function spellPlay() {
+        const signs = ["☀️", "🌙", "🐈", "🏺"];
+        const order = Array.from({ length: 6 }, () => Math.floor(Math.random() * 4));
+        openTomb("📜 신관의 주문", `<p id="info"></p><p class="face">👳</p><div>${signs.map((s) => `<button class="jar">${s}</button>`).join("")}</div>`);
+        let len = 3, pos = 0, tick = 0, showing = true;
+        const face = $t(".face");
+        tombEl.querySelectorAll(".jar").forEach((b, i) => (b.onclick = () => {
+          if (showing) return;
+          if (order[pos] !== i) return finishTomb("주문이 틀렸다!", len - 2);
+          face.textContent = signs[i];
+          if (++pos < len) return;
+          if (len >= 6) return finishTomb("✨ 주문 완성!", 14);
+          len++; showing = true; tick = 0;
+        }));
+        tombTimer = setInterval(() => {
+          if (!showing) return;
+          const step = Math.floor(tick / 12) - 1;
+          face.textContent = step >= 0 && step < len && tick % 12 < 9 ? signs[order[step]] : "👳";
+          $t("#info").textContent = `잘 보세요 (${len}개)`;
+          if (step >= len) { showing = false; pos = 0; face.textContent = "❓"; $t("#info").textContent = "순서대로 누르세요"; }
+          tick++;
+        }, 100);
+      }
+
+      const tombs = [[10, "함정", trapGame], [20, "항아리", jarGame], [30, "짝맞추기", pairGame], [40, "풍뎅이", scarabGame], [50, "파라오의 관", coffinGame],
+        [60, "주문", spellGame], [70, "함정", trapGame], [80, "풍뎅이", scarabGame], [90, "파라오의 관", coffinGame]];
+      setInterval(() => {
+        const floor = engine.state.pyramid.currentFloor;
+        const done = engine.state.meta.tombs || [];
+        const latest = [...tombs].reverse().find(([f]) => floor >= f && floor < 100);
+        const next = latest && !done.includes(latest[0]) && !window.bossOn ? latest : null;
+        pendingGate = next ? next[0] : 0;
+        gate.style.display = next && !window.inTomb ? "block" : "none";
+        if (next) gate.textContent = `🚪 ${next[0]}층 비밀 입구가 열렸다! 들어가기`;
+      }, 300);
+      gate.onclick = () => {
+        const found = tombs.find(([f]) => f === pendingGate);
+        if (!found) return;
+        (engine.state.meta.tombs ||= []).push(found[0]);
+        gate.style.display = "none";
+        found[2]();
+      };
+      tombs.slice(0, 6).forEach(([, name, play]) => {
+        const box = document.querySelector("#dev>div");
+        if (!box) return;
+        const b = document.createElement("button");
+        b.textContent = name; b.onclick = play; box.appendChild(b);
+      });
+          // ===== 시작 화면, 소리, 기록증 =====
+      let muted = false;
+      try { muted = localStorage.getItem("pyramid-mute") === "1"; } catch (_) {}
+      const soundBtn = document.createElement("button");
+      soundBtn.id = "sound-btn";
+      function applySound() {
+        soundBtn.textContent = muted ? "🔇 소리 켜기" : "🔊 소리 끄기";
+        world.setMute(muted);
+        try { localStorage.setItem("pyramid-mute", muted ? "1" : "0"); } catch (_) {}
+      }
+      soundBtn.onclick = () => { muted = !muted; applySound(); };
+      document.querySelector("header").appendChild(soundBtn);
+      applySound();
+
+      setInterval(() => {
+        const m = engine.state.meta;
+        if (!document.hidden && !window.onIntro && engine.state.pyramid.currentFloor < 100) m.time = (m.time || 0) + 1;
+      }, 1000);
+      engine.subscribe(({ type }) => { if (type === "CAUGHT") engine.state.meta.caught = (engine.state.meta.caught || 0) + 1; });
+
+      window.showCertificate = () => {
+        const m = engine.state.meta, sec = m.time || 0, min = sec / 60;
+        const grade = min <= 20 ? "전설의 파라오" : min <= 30 ? "위대한 대신관" : min <= 45 ? "건축 장인" : "성실한 석공";
+        openTomb("🏆 클리어 기록증", `<canvas width="600" height="720"></canvas><br><button id="save-cert">이미지 저장</button><button id="again">다시하기</button><button id="watch">구경하기</button>`);
+        const c = $t("canvas"), g = c.getContext("2d");
+        c.style.maxHeight = "52vh"; c.style.width = "auto"; c.style.maxWidth = "100%";
+        g.fillStyle = "#f3e4c6"; g.fillRect(0, 0, 600, 720);
+        g.strokeStyle = "#b8863b"; g.lineWidth = 14; g.strokeRect(24, 24, 552, 672);
+        g.fillStyle = "#d4a017"; g.beginPath(); g.moveTo(300, 80); g.lineTo(190, 240); g.lineTo(410, 240); g.fill();
+        g.textAlign = "center"; g.fillStyle = "#35200c";
+        const line = (text, y, size) => { g.font = `${size}px Jua, sans-serif`; g.fillText(text, 300, y); };
+        line("대피라미드 완공 기록증", 310, 42);
+        line(grade, 390, 56);
+        line(`걸린 시간  ${Math.floor(sec / 60)}분 ${sec % 60}초`, 470, 32);
+        line(`잡은 도굴꾼  ${m.caught || 0}명`, 520, 32);
+        line(`들어간 비밀의 방  ${(m.tombs || []).length}곳`, 570, 32);
+        line(new Date().toLocaleDateString("ko-KR"), 650, 24);
+        $t("#save-cert").onclick = () => { const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "pyramid-record.png"; a.click(); };
+        $t("#again").onclick = () => { closeTomb(); engine.reset(); };
+        $t("#watch").onclick = closeTomb;
+      };
+
+      const ctl = document.createElement("div");
+      ctl.id = "view-ctl";
+      [["➖", () => world.setZoom(1 / 1.2)], ["➕", () => world.setZoom(1.2)], ["⛏️", () => world.focusCamera("quarry")],
+       ["🔺", () => world.focusCamera("pyramid")], ["🦁", () => world.focusCamera("east")]].forEach(([label, fn]) => {
+        const b = document.createElement("button"); b.textContent = label; b.onclick = fn; ctl.appendChild(b);
+      });
+      document.querySelector("main").appendChild(ctl);
+      const resume = engine.state.pyramid.currentFloor > 1;
+      openTomb("🔺 100층 대피라미드", `<div style="text-align:left;line-height:1.7">
+        ⛏️ 화면을 눌러 돌을 캐고, 골드로 업그레이드하세요<br>
+        🚨 도굴꾼과 메뚜기떼는 눌러서 쫓아내세요<br>
+        ⚠️ 붕괴, 번개, 감기는 인부들이 수습해요<br>
+        🧱 10층마다 거대 석재는 <b>한 번</b> 눌러 속도를 정해요<br>
+        🚪 그 뒤 열리는 비밀 방에서 보물을 얻어요<br>
+        🌑 일식엔 횃불로, 🧟 미라는 끌어서 관에!</div>
+        <button id="start">${resume ? "이어서 하기" : "게임 시작"}</button><p style="font-size:13px"><a style="color:#ffd45c" href="guide.html">게임 소개·공략</a> &nbsp; <a style="color:#ffd45c" href="privacy.html">개인정보처리방침</a></p>`);
+      window.onIntro = true;
+      $t("#start").onclick = () => { window.onIntro = false; closeTomb(); world.startAudio(); };
+      const endBtn = document.querySelector("#dev>div");
+      if (endBtn) {
+        const b = document.createElement("button");
+        b.textContent = "완공 엔딩"; b.onclick = () => world.ending(); endBtn.appendChild(b);
+      }
+    })();
+  </script>
+</body>
+</html>
